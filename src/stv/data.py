@@ -1,13 +1,16 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
 import torch
 from torch.utils.data import Dataset
 import xarray as xr
+
+
+_ARRAY_CACHE: Dict[Tuple[str, str], np.ndarray] = {}
 
 
 def _first_existing_var(ds: xr.Dataset, candidates: Sequence[str]) -> str:
@@ -44,6 +47,20 @@ def _load_slice(ds: xr.Dataset, var: str, time_name: str, start: int, length: in
     return arr
 
 
+def _load_full_array(ds: xr.Dataset, var: str) -> np.ndarray:
+    source = ds.encoding.get("source", "")
+    key = (str(source), var)
+    if key not in _ARRAY_CACHE:
+        arr = ds[var].values.astype(np.float32)
+        lat_name = _lat_coord(ds)
+        if lat_name is not None:
+            lat = ds[lat_name].values
+            if len(lat) > 1 and lat[0] > lat[-1]:
+                arr = arr[:, ::-1, :]
+        _ARRAY_CACHE[key] = arr
+    return _ARRAY_CACHE[key]
+
+
 @dataclass
 class ChannelStats:
     mean: np.ndarray
@@ -72,6 +89,7 @@ class NetCDFSequenceDataset(Dataset):
         self.pred_len = int(cfg["pred_len"])
         self.channel_names = list(channel_names)
         self.stats = stats
+        self.preload = bool(cfg.get("preload", False))
 
         variables = cfg["variables"]
         self.ds_sst = xr.open_dataset(cfg["sst_path"])
@@ -95,6 +113,9 @@ class NetCDFSequenceDataset(Dataset):
         self.time_name = self.sources["sst"][2]
         self.times = pd.to_datetime(self.ds_sst[self.time_name].values).normalize()
         self.indices = self._build_indices(split)
+        self.preloaded: Dict[str, np.ndarray] = {}
+        if self.preload:
+            self._preload_arrays()
 
     def _register(self, logical_name: str, ds: xr.Dataset, candidates: Sequence[str]) -> None:
         var = _first_existing_var(ds, candidates)
@@ -118,7 +139,14 @@ class NetCDFSequenceDataset(Dataset):
     def __len__(self) -> int:
         return len(self.indices)
 
+    def _preload_arrays(self) -> None:
+        for name in sorted(set(self.channel_names + ["sst"])):
+            ds, var, _ = self.sources[name]
+            self.preloaded[name] = _load_full_array(ds, var)
+
     def _read_channel(self, name: str, start: int, length: int) -> np.ndarray:
+        if name in self.preloaded:
+            return self.preloaded[name][start : start + length]
         ds, var, time_name = self.sources[name]
         return _load_slice(ds, var, time_name, start, length)
 
@@ -176,4 +204,3 @@ def build_channel_names(cfg: Dict) -> List[str]:
             if name not in names:
                 names.append(name)
     return names
-

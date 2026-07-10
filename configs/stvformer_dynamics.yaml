@@ -3,9 +3,9 @@ output_dir: outputs/stvformer_dynamics
 
 data:
   # Update these paths to your actual files.
-  sst_path: F:/Code/Earthformer/datasets/SST-PREDICT/SST_cropped.nc
-  wind_path: F:/Code/Earthformer/datasets/SST-PREDICT/Wind_cropped.nc
-  sla_path: F:/Code/Earthformer/datasets/SST-PREDICT/SLA_cropped.nc
+  sst_path: /home/lab/zhangxm/gxy/Earthformer/datasets/SST-PREDICT/SST_cropped.nc
+  wind_path: /home/lab/zhangxm/gxy/Earthformer/datasets/SST-PREDICT/Wind_cropped.nc
+  sla_path: /home/lab/zhangxm/gxy/Earthformer/datasets/SST-PREDICT/SLA_cropped.nc
   heat_path: null
 
   variables:
@@ -33,7 +33,9 @@ data:
   # Number of training samples used to estimate channel mean/std.
   # Set to null to scan the full training set.
   stats_max_samples: 512
-  num_workers: 0
+  stats_cache: true
+  preload: true
+  num_workers: 2
 
 model:
   input_channels: [sst, u10, v10, sla]
@@ -55,7 +57,7 @@ model:
   saliency_topk: 16
 
 training:
-  batch_size: 1
+  batch_size: 8
   epochs: 30
   resume: null
   early_stopping_patience: 10

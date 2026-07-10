@@ -24,17 +24,18 @@ def train_one_epoch(
     mae_weight: float,
     grad_clip: float,
     amp: bool,
+    desc: str = "train",
 ) -> Dict[str, float]:
     model.train()
     total_loss = 0.0
     sums = {"mse": 0.0, "rmse": 0.0, "mae": 0.0}
     n = 0
-    for batch in tqdm(loader, desc="train", leave=False):
+    for batch in tqdm(loader, desc=desc, leave=False):
         x = batch["x"].to(device, non_blocking=True)
         y = batch["y"].to(device, non_blocking=True)
         mask = batch["mask"].to(device, non_blocking=True)
         optimizer.zero_grad(set_to_none=True)
-        with torch.cuda.amp.autocast(enabled=amp):
+        with torch.amp.autocast("cuda", enabled=amp):
             pred = model(x)
             loss = make_loss(pred, y, mask, mae_weight)
         scaler.scale(loss).backward()

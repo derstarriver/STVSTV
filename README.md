@@ -201,11 +201,21 @@ data:
 data:
   input_len: 30
   pred_len: 7
+  stats_cache: true
+  preload: true
+  num_workers: 2
 
 training:
-  batch_size: 1
+  batch_size: 2
   epochs: 30
 ```
+
+其中：
+
+- `stats_cache: true`：第一次计算完通道均值和标准差后保存到 `channel_stats.json`，后续启动直接复用，避免每次训练前重新扫描 NetCDF。
+- `preload: true`：启动时将 SST、wind、SLA 等变量一次性读入内存，训练时从内存切片，避免每个 step 都访问 NetCDF。
+- `num_workers: 2`：使用 2 个 DataLoader worker 预取 batch。
+- `batch_size: 2`：在服务器显存允许的情况下提高 GPU 利用率。
 
 默认模型设置：
 
@@ -231,13 +241,15 @@ C:\Users\xinghe\anaconda3\python.exe scripts\train.py --config configs/stvformer
 ```text
 train_loss
 train_mse
-train_rmse
-train_mae
+train_rmse_C
+train_mae_C
 val_loss
 val_mse
-val_rmse
-val_mae
+val_rmse_C
+val_mae_C
 ```
+
+`RMSE_C` 和 `MAE_C` 表示指标在原始 SST 目标值上计算，单位为摄氏度。当前代码只对输入 `x` 做 z-score 标准化，标签 `y` 保持原始 SST 单位。
 
 默认启用早停机制：
 
@@ -353,6 +365,16 @@ model:
 ```
 
 不要一开始把 `patch_size` 改成 4。对于 `161 × 241` 区域，`patch_size=4` 会显著增加空间 token 数，显存开销可能需要 24GB 以上。
+
+如果服务器内存充足，建议保持：
+
+```yaml
+data:
+  preload: true
+  stats_cache: true
+```
+
+这两个选项主要解决训练启动慢和每个 iteration 读 NetCDF 慢的问题。
 
 ## 推荐实验顺序
 

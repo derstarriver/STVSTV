@@ -3,18 +3,22 @@ import json
 import sys
 from pathlib import Path
 
+import numpy as np
 import torch
 from torch.utils.data import DataLoader
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.stv.data import NetCDFSequenceDataset, build_channel_names, compute_channel_stats
+from src.stv.data import ChannelStats, NetCDFSequenceDataset, build_channel_names, compute_channel_stats
 from src.stv.engine import evaluate, train_one_epoch
 from src.stv.model import STVDynamicsModel
 from src.stv.utils import default_device, ensure_dir, load_config, save_checkpoint, set_seed
 
 
+# python scripts/train.py --config configs/stvformer_dynamics.yaml
+# python scripts/train.py --config configs/stvformer_dynamics.yaml --resume outputs/stvformer_dynamics/last.pt
+# python scripts/test.py --config configs/stvformer_dynamics.yaml --checkpoint outputs/stvformer_dynamics/best.pt
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", required=True)
@@ -27,35 +31,50 @@ def main() -> None:
     device = default_device()
 
     channel_names = build_channel_names(cfg)
-    train_base = NetCDFSequenceDataset(cfg["data"], "train", channel_names)
-    stats = compute_channel_stats(train_base, cfg["data"].get("stats_max_samples"))
+    stats_path = out_dir / "channel_stats.json"
+    stats = None
+    if bool(cfg["data"].get("stats_cache", True)) and stats_path.exists():
+        with open(stats_path, "r", encoding="utf-8") as f:
+            payload = json.load(f)
+        if payload.get("channels") == channel_names:
+            stats = ChannelStats(
+                mean=np.asarray(payload["mean"], dtype=np.float32),
+                std=np.asarray(payload["std"], dtype=np.float32),
+            )
+            print(f"Loaded cached channel stats from {stats_path}")
+    if stats is None:
+        print("Computing channel stats...")
+        train_base = NetCDFSequenceDataset(cfg["data"], "train", channel_names)
+        stats = compute_channel_stats(train_base, cfg["data"].get("stats_max_samples"))
+        with open(stats_path, "w", encoding="utf-8") as f:
+            json.dump(
+                {
+                    "channels": channel_names,
+                    "mean": stats.mean.tolist(),
+                    "std": stats.std.tolist(),
+                },
+                f,
+                indent=2,
+            )
     train_ds = NetCDFSequenceDataset(cfg["data"], "train", channel_names, stats=stats)
     val_ds = NetCDFSequenceDataset(cfg["data"], "val", channel_names, stats=stats)
 
-    with open(out_dir / "channel_stats.json", "w", encoding="utf-8") as f:
-        json.dump(
-            {
-                "channels": channel_names,
-                "mean": stats.mean.tolist(),
-                "std": stats.std.tolist(),
-            },
-            f,
-            indent=2,
-        )
-
+    num_workers = int(cfg["data"].get("num_workers", 0))
     train_loader = DataLoader(
         train_ds,
         batch_size=int(cfg["training"]["batch_size"]),
         shuffle=True,
-        num_workers=int(cfg["data"].get("num_workers", 0)),
+        num_workers=num_workers,
         pin_memory=torch.cuda.is_available(),
+        persistent_workers=num_workers > 0,
     )
     val_loader = DataLoader(
         val_ds,
         batch_size=int(cfg["training"]["batch_size"]),
         shuffle=False,
-        num_workers=int(cfg["data"].get("num_workers", 0)),
+        num_workers=num_workers,
         pin_memory=torch.cuda.is_available(),
+        persistent_workers=num_workers > 0,
     )
 
     model = STVDynamicsModel(cfg, channel_names).to(device)
@@ -64,12 +83,14 @@ def main() -> None:
         lr=float(cfg["training"]["lr"]),
         weight_decay=float(cfg["training"].get("weight_decay", 0.0)),
     )
-    scaler = torch.cuda.amp.GradScaler(enabled=bool(cfg["training"].get("amp", True)) and torch.cuda.is_available())
+    amp_enabled = bool(cfg["training"].get("amp", True)) and torch.cuda.is_available()
+    scaler = torch.amp.GradScaler("cuda", enabled=amp_enabled)
 
     best = float("inf")
     start_epoch = 1
     bad_epochs = 0
     early_stopping_patience = int(cfg["training"].get("early_stopping_patience", 0))
+    total_epochs = int(cfg["training"]["epochs"])
     resume_path = args.resume or cfg["training"].get("resume")
     if resume_path:
         ckpt = torch.load(resume_path, map_location="cpu")
@@ -81,7 +102,8 @@ def main() -> None:
         start_epoch = int(ckpt.get("epoch", 0)) + 1
         print(f"Resumed from {resume_path} at epoch {start_epoch}. best={best:.6f} bad_epochs={bad_epochs}")
 
-    for epoch in range(start_epoch, int(cfg["training"]["epochs"]) + 1):
+    for epoch in range(start_epoch, total_epochs + 1):
+        print(f"Starting epoch {epoch}/{total_epochs}")
         tr = train_one_epoch(
             model,
             train_loader,
@@ -90,21 +112,22 @@ def main() -> None:
             device,
             mae_weight=float(cfg["training"].get("loss_mae_weight", 0.0)),
             grad_clip=float(cfg["training"].get("grad_clip", 0.0)),
-            amp=bool(cfg["training"].get("amp", True)) and torch.cuda.is_available(),
+            amp=amp_enabled,
+            desc=f"train epoch {epoch}/{total_epochs}",
         )
         va = evaluate(
             model,
             val_loader,
             device,
             mae_weight=float(cfg["training"].get("loss_mae_weight", 0.0)),
-            split="val",
+            split=f"val epoch {epoch}/{total_epochs}",
         )
         print(
-            f"epoch={epoch:03d} "
+            f"epoch={epoch:03d}/{total_epochs:03d} "
             f"train_loss={tr['loss']:.6f} train_mse={tr['mse']:.6f} "
-            f"train_rmse={tr['rmse']:.6f} train_mae={tr['mae']:.6f} "
+            f"train_rmse_C={tr['rmse']:.6f} train_mae_C={tr['mae']:.6f} "
             f"val_loss={va['loss']:.6f} val_mse={va['mse']:.6f} "
-            f"val_rmse={va['rmse']:.6f} val_mae={va['mae']:.6f}"
+            f"val_rmse_C={va['rmse']:.6f} val_mae_C={va['mae']:.6f}"
         )
 
         improved = va["loss"] < best

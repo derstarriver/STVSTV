@@ -1,0 +1,8 @@
+numpy>=1.24
+pandas>=2.0
+PyYAML>=6.0
+torch>=2.1
+tqdm>=4.66
+xarray>=2024.1
+netCDF4>=1.6
+

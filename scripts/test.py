@@ -15,6 +15,13 @@ from src.stv.model import STVDynamicsModel
 from src.stv.utils import default_device, load_config
 
 
+def load_checkpoint(path: str) -> dict:
+    try:
+        return torch.load(path, map_location="cpu", weights_only=False)
+    except TypeError:
+        return torch.load(path, map_location="cpu")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", required=True)
@@ -22,7 +29,7 @@ def main() -> None:
     args = parser.parse_args()
 
     cfg = load_config(args.config)
-    ckpt = torch.load(args.checkpoint, map_location="cpu")
+    ckpt = load_checkpoint(args.checkpoint)
     channel_names = ckpt.get("channel_names", build_channel_names(cfg))
     stats = ChannelStats(
         mean=np.asarray(ckpt["stats_mean"], dtype=np.float32),

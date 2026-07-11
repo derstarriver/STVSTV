@@ -16,6 +16,13 @@ from src.stv.model import STVDynamicsModel
 from src.stv.utils import default_device, ensure_dir, load_config, save_checkpoint, set_seed
 
 
+def load_checkpoint(path: str) -> dict:
+    try:
+        return torch.load(path, map_location="cpu", weights_only=False)
+    except TypeError:
+        return torch.load(path, map_location="cpu")
+
+
 # python scripts/train.py --config configs/stvformer_dynamics.yaml
 # python scripts/train.py --config configs/stvformer_dynamics.yaml --resume outputs/stvformer_dynamics/last.pt
 # python scripts/test.py --config configs/stvformer_dynamics.yaml --checkpoint outputs/stvformer_dynamics/best.pt
@@ -93,7 +100,7 @@ def main() -> None:
     total_epochs = int(cfg["training"]["epochs"])
     resume_path = args.resume or cfg["training"].get("resume")
     if resume_path:
-        ckpt = torch.load(resume_path, map_location="cpu")
+        ckpt = load_checkpoint(resume_path)
         model.load_state_dict(ckpt["model"])
         if "optimizer" in ckpt:
             optimizer.load_state_dict(ckpt["optimizer"])
@@ -142,8 +149,8 @@ def main() -> None:
             "optimizer": optimizer.state_dict(),
             "config": cfg,
             "channel_names": channel_names,
-            "stats_mean": stats.mean,
-            "stats_std": stats.std,
+            "stats_mean": stats.mean.tolist(),
+            "stats_std": stats.std.tolist(),
             "val": va,
             "best": min(best, va["loss"]),
             "bad_epochs": bad_epochs,

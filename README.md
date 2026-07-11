@@ -291,6 +291,8 @@ training:
 C:\Users\xinghe\anaconda3\python.exe scripts\test.py --config configs/stvformer_dynamics.yaml --checkpoint outputs/stvformer_dynamics/best.pt
 ```
 
+如果服务器使用 PyTorch 2.6 或更新版本，代码会用 `weights_only=False` 兼容读取本项目自己保存的完整 checkpoint。
+
 输出指标包括：
 
 ```text

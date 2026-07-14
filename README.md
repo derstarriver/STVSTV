@@ -33,6 +33,14 @@ F:/Code/STV
 └── README.md
 ```
 
+详细模型结构说明见：
+
+```text
+docs/模型结构详细说明.md
+```
+
+该文档解释了数据如何进入模型、ODAM 如何构造动力学辅助变量、当前模型层数、时空 Transformer 主干、预测头，以及它和 STVformer 原论文 encoder-decoder 结构之间的区别。
+
 ## 数据要求
 
 默认配置假设已有以下 NetCDF 文件：
@@ -177,6 +185,24 @@ input : (2, 30, 4, 32, 48)
 output: (2, 7, 1, 32, 48)
 ```
 
+也可以检查三个 NetCDF 数据集是否对齐、变量是否存在、坐标和数值范围是否可疑：
+
+```bash
+python scripts/check_datasets.py --config configs/stvformer_dynamics.yaml
+```
+
+默认只抽样部分时间片做统计，速度较快。若希望全量扫描：
+
+```bash
+python scripts/check_datasets.py --config configs/stvformer_dynamics.yaml --full-stats
+```
+
+检查报告会保存到：
+
+```text
+outputs/xxx/dataset_check/dataset_check_report.json
+```
+
 ## 修改配置
 
 主要配置文件：
@@ -251,6 +277,14 @@ val_mae_C
 
 `RMSE_C` 和 `MAE_C` 表示指标在原始 SST 目标值上计算，单位为摄氏度。当前代码只对输入 `x` 做 z-score 标准化，标签 `y` 保持原始 SST 单位。
 
+训练还会自动保存曲线和历史记录：
+
+```text
+outputs/stvformer_dynamics/history.csv
+outputs/stvformer_dynamics/history.json
+outputs/stvformer_dynamics/training_curves.png
+```
+
 默认启用早停机制：
 
 ```yaml
@@ -302,7 +336,81 @@ MAE
 loss
 ```
 
+测试还会保存：
+
+```text
+outputs/stvformer_dynamics/test_metrics.json
+outputs/stvformer_dynamics/test_visualizations/
+```
+
+`test_visualizations/` 中包含若干测试样本的三联图：
+
+```text
+真实 SST
+预测 SST
+预测误差
+```
+
+默认可视化第一批中的 3 个样本。可以通过参数修改：
+
+```bash
+python scripts/test.py --config configs/stvformer_dynamics.yaml --checkpoint outputs/stvformer_dynamics/best.pt --num-vis 6
+```
+
 所有指标都使用有效海洋格点 mask 计算，陆地和缺失值不会参与损失与评估。
+
+## 误差诊断
+
+训练和测试完成后，可以运行诊断脚本分析模型不足：
+
+```bash
+python scripts/diagnose.py --config configs/stvformer_dynamics.yaml --checkpoint outputs/stvformer_dynamics/best.pt
+```
+
+ECS 区域示例：
+
+```bash
+python scripts/diagnose.py --config configs/stvformer_dynamics_ecs.yaml --checkpoint outputs/stvformer_dynamics_ecs/best.pt
+```
+
+默认输出到：
+
+```text
+outputs/xxx/diagnosis/
+```
+
+主要输出包括：
+
+```text
+metrics_summary.json
+lead_day_metrics.csv
+tendency_bin_metrics.csv
+spatial_rmse_map.png
+spatial_mae_map.png
+spatial_bias_map.png
+spatial_improvement_map.png
+gradient_bias_map.png
+lead_day_rmse_curve.png
+lead_day_mae_curve.png
+tendency_bin_rmse.png
+```
+
+诊断脚本会在运行结束后打印中文总结，包括：
+
+```text
+整体 RMSE/MAE
+Persistence 对比
+最佳/最差 lead day
+梯度 bias
+强变化区域误差
+主要问题提示
+```
+
+如果只想快速试跑一部分 batch：
+
+```bash
+python scripts/diagnose.py --config configs/stvformer_dynamics.yaml --checkpoint outputs/stvformer_dynamics/best.pt --max-batches 10
+```
 
 ## 启用热通量模块
 

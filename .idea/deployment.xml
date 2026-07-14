@@ -23,6 +23,13 @@
           </mappings>
         </serverdata>
       </paths>
+      <paths name="gmm@10.245.247.202:22 password (4)">
+        <serverdata>
+          <mappings>
+            <mapping deploy="/home/gmm/zjj/gxy/STV" local="$PROJECT_DIR$" />
+          </mappings>
+        </serverdata>
+      </paths>
       <paths name="zhangxm@10.245.249.73:22 password">
         <serverdata>
           <mappings>

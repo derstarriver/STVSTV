@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 
 import torch
-
+#简单测试模型能否跑通
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 

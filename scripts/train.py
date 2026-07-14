@@ -14,6 +14,7 @@ from src.stv.data import ChannelStats, NetCDFSequenceDataset, build_channel_name
 from src.stv.engine import evaluate, train_one_epoch
 from src.stv.model import STVDynamicsModel
 from src.stv.utils import default_device, ensure_dir, load_config, save_checkpoint, set_seed
+from scripts.visualization import append_history_row, plot_training_curves, write_history_json
 
 
 def load_checkpoint(path: str) -> dict:
@@ -23,9 +24,25 @@ def load_checkpoint(path: str) -> dict:
         return torch.load(path, map_location="cpu")
 
 
+def stats_signature(cfg: dict, channel_names: list[str]) -> dict:
+    data_cfg = cfg["data"]
+    return {
+        "channels": channel_names,
+        "sst_path": data_cfg.get("sst_path"),
+        "wind_path": data_cfg.get("wind_path"),
+        "sla_path": data_cfg.get("sla_path"),
+        "heat_path": data_cfg.get("heat_path"),
+        "ocean_mask_path": data_cfg.get("ocean_mask_path"),
+        "ocean_mask_var": data_cfg.get("ocean_mask_var", "ocean_mask"),
+        "train_start": data_cfg.get("train_start"),
+        "train_end": data_cfg.get("train_end"),
+        "input_len": data_cfg.get("input_len"),
+    }
+
+
 # python scripts/train.py --config configs/stvformer_dynamics.yaml
-# python scripts/train.py --config configs/stvformer_dynamics.yaml --resume outputs/stvformer_dynamics/last.pt
-# python scripts/test.py --config configs/stvformer_dynamics.yaml --checkpoint outputs/stvformer_dynamics/best.pt
+# python scripts/train.py --config configs/stvformer_dynamics.yaml --resume outputs/stvformer_no_odam_mask_0utc/last.pt
+# python scripts/test.py --config configs/stvformer_dynamics.yaml --checkpoint outputs/stvformer_no_odam_mask_0utc/best.pt
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", required=True)
@@ -36,19 +53,25 @@ def main() -> None:
     set_seed(int(cfg.get("seed", 42)))
     out_dir = ensure_dir(cfg["output_dir"])
     device = default_device()
+    history_csv = out_dir / "history.csv"
+    history_json = out_dir / "history.json"
+    curves_path = out_dir / "training_curves.png"
 
     channel_names = build_channel_names(cfg)
+    signature = stats_signature(cfg, channel_names)
     stats_path = out_dir / "channel_stats.json"
     stats = None
     if bool(cfg["data"].get("stats_cache", True)) and stats_path.exists():
         with open(stats_path, "r", encoding="utf-8") as f:
             payload = json.load(f)
-        if payload.get("channels") == channel_names:
+        if payload.get("signature") == signature:
             stats = ChannelStats(
                 mean=np.asarray(payload["mean"], dtype=np.float32),
                 std=np.asarray(payload["std"], dtype=np.float32),
             )
             print(f"Loaded cached channel stats from {stats_path}")
+        else:
+            print(f"Ignoring stale channel stats cache: {stats_path}")
     if stats is None:
         print("Computing channel stats...")
         train_base = NetCDFSequenceDataset(cfg["data"], "train", channel_names)
@@ -56,6 +79,7 @@ def main() -> None:
         with open(stats_path, "w", encoding="utf-8") as f:
             json.dump(
                 {
+                    "signature": signature,
                     "channels": channel_names,
                     "mean": stats.mean.tolist(),
                     "std": stats.std.tolist(),
@@ -136,6 +160,21 @@ def main() -> None:
             f"val_loss={va['loss']:.6f} val_mse={va['mse']:.6f} "
             f"val_rmse_C={va['rmse']:.6f} val_mae_C={va['mae']:.6f}"
         )
+
+        history_row = {
+            "epoch": epoch,
+            "train_loss": tr["loss"],
+            "train_mse": tr["mse"],
+            "train_rmse_C": tr["rmse"],
+            "train_mae_C": tr["mae"],
+            "val_loss": va["loss"],
+            "val_mse": va["mse"],
+            "val_rmse_C": va["rmse"],
+            "val_mae_C": va["mae"],
+        }
+        history = append_history_row(history_csv, history_row)
+        write_history_json(history_json, history)
+        plot_training_curves(history, curves_path)
 
         improved = va["loss"] < best
         if improved:

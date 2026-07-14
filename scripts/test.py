@@ -1,4 +1,5 @@
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -12,7 +13,8 @@ sys.path.insert(0, str(ROOT))
 from src.stv.data import ChannelStats, NetCDFSequenceDataset, build_channel_names
 from src.stv.engine import evaluate
 from src.stv.model import STVDynamicsModel
-from src.stv.utils import default_device, load_config
+from src.stv.utils import default_device, ensure_dir, load_config
+from scripts.visualization import save_test_sample_maps
 
 
 def load_checkpoint(path: str) -> dict:
@@ -26,6 +28,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", required=True)
     parser.add_argument("--checkpoint", required=True)
+    parser.add_argument("--num-vis", type=int, default=3, help="Number of first-batch samples to visualize.")
     args = parser.parse_args()
 
     cfg = load_config(args.config)
@@ -47,6 +50,7 @@ def main() -> None:
     device = default_device()
     model = STVDynamicsModel(cfg, channel_names).to(device)
     model.load_state_dict(ckpt["model"])
+    out_dir = ensure_dir(cfg["output_dir"])
     metrics = evaluate(
         model,
         test_loader,
@@ -55,6 +59,25 @@ def main() -> None:
         split="test",
     )
     print(metrics)
+    with open(out_dir / "test_metrics.json", "w", encoding="utf-8") as f:
+        json.dump(metrics, f, indent=2)
+
+    if args.num_vis > 0:
+        model.eval()
+        batch = next(iter(test_loader))
+        x = batch["x"].to(device, non_blocking=True)
+        y = batch["y"].to(device, non_blocking=True)
+        mask = batch["mask"].to(device, non_blocking=True)
+        with torch.no_grad():
+            pred = model(x)
+        save_test_sample_maps(
+            pred.detach().cpu().numpy(),
+            y.detach().cpu().numpy(),
+            mask.detach().cpu().numpy(),
+            out_dir / "test_visualizations",
+            max_samples=args.num_vis,
+        )
+        print(f"Saved test visualizations to {out_dir / 'test_visualizations'}")
 
 
 if __name__ == "__main__":

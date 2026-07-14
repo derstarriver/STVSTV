@@ -3,10 +3,12 @@ output_dir: outputs/stvformer_dynamics
 
 data:
   # Update these paths to your actual files.
-  sst_path: /home/lab/zhangxm/gxy/Earthformer/datasets/SST-PREDICT/SST_cropped.nc
-  wind_path: /home/lab/zhangxm/gxy/Earthformer/datasets/SST-PREDICT/Wind_cropped.nc
-  sla_path: /home/lab/zhangxm/gxy/Earthformer/datasets/SST-PREDICT/SLA_cropped.nc
+  sst_path: /home/gmm/zjj/gxy/DATA/SST_cropped_celsius.nc
+  wind_path: /home/gmm/zjj/gxy/DATA/Wind_cropped.nc
+  sla_path: /home/gmm/zjj/gxy/DATA/SLA_cropped.nc
   heat_path: null
+  ocean_mask_path: outputs/stvformer_dynamics/masks/sst_ocean_mask.nc
+  ocean_mask_var: ocean_mask
 
   variables:
     sst: sst

@@ -1,12 +1,14 @@
 seed: 42
-output_dir: outputs/stvformer_dynamics
+output_dir: outputs/stvformer_gated_residual_odam_mask_0utc
 
 data:
   # Update these paths to your actual files.
-  sst_path: /home/lab/zhangxm/gxy/Earthformer/datasets/SST-PREDICT/SST_cropped.nc
-  wind_path: /home/lab/zhangxm/gxy/Earthformer/datasets/SST-PREDICT/Wind_cropped.nc
-  sla_path: /home/lab/zhangxm/gxy/Earthformer/datasets/SST-PREDICT/SLA_cropped.nc
+  sst_path: /home/gmm/zjj/gxy/DATA/SST_cropped_celsius.nc
+  wind_path: /home/gmm/zjj/gxy/DATA/Wind_cropped.nc
+  sla_path: /home/gmm/zjj/gxy/DATA/SLA_cropped.nc
   heat_path: null
+  ocean_mask_path: outputs/stvformer_dynamics/masks/sst_ocean_mask.nc
+  ocean_mask_var: ocean_mask
 
   variables:
     sst: sst
@@ -41,6 +43,10 @@ model:
   input_channels: [sst, u10, v10, sla]
   use_dynamics: true
   use_heat_budget: false
+  prediction_mode: gated_residual
+  gated_residual:
+    gate_init_bias: -2.0
+    dyn_delta_scale: 0.5
   heat_channels: [ssr, str, slhf, sshf]
   heat_qnet_signs:
     ssr: 1.0
@@ -57,7 +63,7 @@ model:
   saliency_topk: 16
 
 training:
-  batch_size: 4
+  batch_size: 3
   epochs: 30
   resume: null
   early_stopping_patience: 10
@@ -66,4 +72,7 @@ training:
   grad_clip: 1.0
   amp: true
   loss_mae_weight: 0.2
+  tendency_loss_weight: 1.0
+  tendency_loss_threshold: 0.5
+  gradient_loss_weight: 0.05
   save_every: 5

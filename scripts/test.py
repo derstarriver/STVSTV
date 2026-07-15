@@ -22,6 +22,16 @@ def load_checkpoint(path: str) -> dict:
         return torch.load(path, map_location="cpu")
 
 
+def loss_kwargs(cfg: dict) -> dict:
+    training = cfg["training"]
+    return {
+        "mae_weight": float(training.get("loss_mae_weight", 0.0)),
+        "tendency_weight": float(training.get("tendency_loss_weight", 0.0)),
+        "tendency_threshold": float(training.get("tendency_loss_threshold", 0.5)),
+        "gradient_weight": float(training.get("gradient_loss_weight", 0.0)),
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", required=True)
@@ -51,7 +61,7 @@ def main() -> None:
         model,
         test_loader,
         device,
-        mae_weight=float(cfg["training"].get("loss_mae_weight", 0.0)),
+        **loss_kwargs(cfg),
         split="test",
     )
     print(metrics)

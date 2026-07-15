@@ -15,7 +15,8 @@ def main() -> None:
     channel_names = ["sst", "u10", "v10", "sla"]
     model = STVDynamicsModel(cfg, channel_names)
     x = torch.randn(2, cfg["data"]["input_len"], len(channel_names), 32, 48)
-    y = model(x)
+    last_sst = torch.randn(2, 1, 32, 48)
+    y = model(x, last_sst=last_sst)
     print("input :", tuple(x.shape))
     print("output:", tuple(y.shape))
     assert y.shape == (2, cfg["data"]["pred_len"], 1, 32, 48)

@@ -23,9 +23,40 @@ def load_checkpoint(path: str) -> dict:
         return torch.load(path, map_location="cpu")
 
 
+def loss_kwargs(cfg: dict) -> dict:
+    training = cfg["training"]
+    return {
+        "mae_weight": float(training.get("loss_mae_weight", 0.0)),
+        "tendency_weight": float(training.get("tendency_loss_weight", 0.0)),
+        "tendency_threshold": float(training.get("tendency_loss_threshold", 0.5)),
+        "gradient_weight": float(training.get("gradient_loss_weight", 0.0)),
+    }
+
+
+def stats_signature(cfg: dict, channel_names: list) -> dict:
+    data_cfg = cfg["data"]
+    return {
+        "channels": channel_names,
+        "sst_path": data_cfg.get("sst_path"),
+        "wind_path": data_cfg.get("wind_path"),
+        "sla_path": data_cfg.get("sla_path"),
+        "heat_path": data_cfg.get("heat_path"),
+        "ocean_mask_path": data_cfg.get("ocean_mask_path"),
+        "ocean_mask_var": data_cfg.get("ocean_mask_var", "ocean_mask"),
+        "train_start": data_cfg.get("train_start"),
+        "train_end": data_cfg.get("train_end"),
+        "input_len": data_cfg.get("input_len"),
+    }
+
+
 # python scripts/train.py --config configs/stvformer_dynamics.yaml
 # python scripts/train.py --config configs/stvformer_dynamics.yaml --resume outputs/stvformer_dynamics/last.pt
-# python scripts/test.py --config configs/stvformer_dynamics.yaml --checkpoint outputs/stvformer_dynamics/best.pt
+# python scripts/test.py --config configs/stvformer_dynamics.yaml --checkpoint outputs/stvformer_gated_residual_odam_mask_0utc/best.pt
+
+#
+# PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/train.py --config configs/stvformer_dynamics.yaml
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", required=True)
@@ -38,17 +69,22 @@ def main() -> None:
     device = default_device()
 
     channel_names = build_channel_names(cfg)
+    signature = stats_signature(cfg, channel_names)
     stats_path = out_dir / "channel_stats.json"
     stats = None
     if bool(cfg["data"].get("stats_cache", True)) and stats_path.exists():
         with open(stats_path, "r", encoding="utf-8") as f:
             payload = json.load(f)
-        if payload.get("channels") == channel_names:
+        if payload.get("signature") == signature or (
+            "signature" not in payload and payload.get("channels") == channel_names and not cfg["data"].get("ocean_mask_path")
+        ):
             stats = ChannelStats(
                 mean=np.asarray(payload["mean"], dtype=np.float32),
                 std=np.asarray(payload["std"], dtype=np.float32),
             )
             print(f"Loaded cached channel stats from {stats_path}")
+        else:
+            print(f"Ignoring stale channel stats cache: {stats_path}")
     if stats is None:
         print("Computing channel stats...")
         train_base = NetCDFSequenceDataset(cfg["data"], "train", channel_names)
@@ -56,6 +92,7 @@ def main() -> None:
         with open(stats_path, "w", encoding="utf-8") as f:
             json.dump(
                 {
+                    "signature": signature,
                     "channels": channel_names,
                     "mean": stats.mean.tolist(),
                     "std": stats.std.tolist(),
@@ -117,16 +154,16 @@ def main() -> None:
             optimizer,
             scaler,
             device,
-            mae_weight=float(cfg["training"].get("loss_mae_weight", 0.0)),
             grad_clip=float(cfg["training"].get("grad_clip", 0.0)),
             amp=amp_enabled,
+            **loss_kwargs(cfg),
             desc=f"train epoch {epoch}/{total_epochs}",
         )
         va = evaluate(
             model,
             val_loader,
             device,
-            mae_weight=float(cfg["training"].get("loss_mae_weight", 0.0)),
+            **loss_kwargs(cfg),
             split=f"val epoch {epoch}/{total_epochs}",
         )
         print(

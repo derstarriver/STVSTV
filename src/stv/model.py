@@ -171,10 +171,15 @@ class STVDynamicsModel(nn.Module):
         dim = int(mcfg["embed_dim"])
         patch = int(mcfg["patch_size"])
         dropout = float(mcfg.get("dropout", 0.0))
+        self.prediction_mode = str(mcfg.get("prediction_mode", "direct"))
+        if self.prediction_mode not in {"direct", "gated_residual"}:
+            raise ValueError(f"Unsupported prediction_mode: {self.prediction_mode}")
 
         self.sst_embed = ConvEmbed(1, dim, patch, dropout)
         self.use_dynamics = bool(mcfg.get("use_dynamics", True))
         self.use_heat_budget = bool(mcfg.get("use_heat_budget", False))
+        if self.prediction_mode == "gated_residual" and not self.use_dynamics:
+            raise ValueError("prediction_mode=gated_residual requires model.use_dynamics=true")
 
         fusion_parts = 1
         if self.use_dynamics:
@@ -190,7 +195,8 @@ class STVDynamicsModel(nn.Module):
             )
             fusion_parts += 1
 
-        self.fuse = nn.Linear(dim * fusion_parts, dim)
+        if self.prediction_mode == "direct":
+            self.fuse = nn.Linear(dim * fusion_parts, dim)
         self.blocks = nn.ModuleList(
             [
                 FactorizedSTBlock(
@@ -204,16 +210,62 @@ class STVDynamicsModel(nn.Module):
             ]
         )
         self.norm = nn.LayerNorm(dim)
-        self.head = nn.Sequential(
-            nn.Conv2d(dim, dim, kernel_size=3, padding=1),
+        if self.prediction_mode == "direct":
+            self.head = self._make_head(dim, self.pred_len)
+        else:
+            gr_cfg = mcfg.get("gated_residual", {})
+            self.dyn_delta_scale = float(gr_cfg.get("dyn_delta_scale", 1.0))
+            self.base_delta_head = self._make_head(dim, self.pred_len)
+            self.dyn_delta_head = self._make_head(dim, self.pred_len)
+            self.gate_head = self._make_head(dim * 2, self.pred_len)
+            gate_bias = float(gr_cfg.get("gate_init_bias", -2.0))
+            final_gate = self.gate_head[-1]
+            if isinstance(final_gate, nn.Conv2d):
+                nn.init.constant_(final_gate.bias, gate_bias)
+
+    @staticmethod
+    def _make_head(in_dim: int, out_dim: int) -> nn.Sequential:
+        return nn.Sequential(
+            nn.Conv2d(in_dim, in_dim, kernel_size=3, padding=1),
             nn.GELU(),
-            nn.Conv2d(dim, self.pred_len, kernel_size=1),
+            nn.Conv2d(in_dim, out_dim, kernel_size=1),
         )
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
+    def _run_blocks(self, z: torch.Tensor) -> torch.Tensor:
+        b, t, _, hp, wp = z.shape
+        z = z.permute(0, 1, 3, 4, 2).reshape(b, t, hp * wp, -1)
+        for block in self.blocks:
+            z = block(z)
+        z = self.norm(z)
+        return z[:, -1].reshape(b, hp, wp, -1).permute(0, 3, 1, 2)
+
+    def forward(self, x: torch.Tensor, last_sst: Optional[torch.Tensor] = None) -> torch.Tensor:
         _, _, _, h, w = x.shape
         sst = x[:, :, self.channel_to_idx["sst"] : self.channel_to_idx["sst"] + 1]
-        feats = [self.sst_embed(sst)]
+        sst_feat = self.sst_embed(sst)
+
+        if self.prediction_mode == "gated_residual":
+            if last_sst is None:
+                raise ValueError("prediction_mode=gated_residual requires last_sst. Use batch['last_sst'] when calling the model.")
+            if last_sst.ndim == 3:
+                last_sst = last_sst[:, None]
+
+            sst_last = self._run_blocks(sst_feat)
+            dyn_feat = self.dynamics(x)
+            dyn_last = dyn_feat[:, -1]
+
+            base_delta = self.base_delta_head(sst_last)
+            dyn_delta = self.dyn_delta_head(dyn_last) * self.dyn_delta_scale
+            gate = torch.sigmoid(self.gate_head(torch.cat([sst_last, dyn_last], dim=1)))
+
+            base_delta = F.interpolate(base_delta, size=(h, w), mode="bilinear", align_corners=False)
+            dyn_delta = F.interpolate(dyn_delta, size=(h, w), mode="bilinear", align_corners=False)
+            gate = F.interpolate(gate, size=(h, w), mode="bilinear", align_corners=False)
+
+            out = last_sst + base_delta + gate * dyn_delta
+            return out[:, :, None, :, :]
+
+        feats = [sst_feat]
         if self.use_dynamics:
             feats.append(self.dynamics(x))
         if self.use_heat_budget:
@@ -223,12 +275,12 @@ class STVDynamicsModel(nn.Module):
         b, t, _, hp, wp = z.shape
         z = z.permute(0, 1, 3, 4, 2).reshape(b, t, hp * wp, -1)
         z = self.fuse(z)
+        _, _, _, d = z.shape
         for block in self.blocks:
             z = block(z)
         z = self.norm(z)
 
-        last = z[:, -1].reshape(b, hp, wp, -1).permute(0, 3, 1, 2)
+        last = z[:, -1].reshape(b, hp, wp, d).permute(0, 3, 1, 2)
         out = self.head(last)
         out = F.interpolate(out, size=(h, w), mode="bilinear", align_corners=False)
         return out[:, :, None, :, :]
-

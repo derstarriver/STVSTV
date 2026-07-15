@@ -61,6 +61,23 @@ def _load_full_array(ds: xr.Dataset, var: str) -> np.ndarray:
     return _ARRAY_CACHE[key]
 
 
+def _load_static_mask(path: str, var_name: str) -> np.ndarray:
+    ds = xr.open_dataset(path)
+    try:
+        var = _first_existing_var(ds, [var_name, "ocean_mask", "mask", "land_sea_mask"])
+        arr = ds[var].values.astype(np.float32)
+        if arr.ndim != 2:
+            raise ValueError(f"Ocean mask must be 2D, got shape={arr.shape} from {path}:{var}")
+        lat_name = _lat_coord(ds)
+        if lat_name is not None:
+            lat = ds[lat_name].values
+            if len(lat) > 1 and lat[0] > lat[-1]:
+                arr = arr[::-1, :]
+        return (arr > 0).astype(np.float32)
+    finally:
+        ds.close()
+
+
 @dataclass
 class ChannelStats:
     mean: np.ndarray
@@ -96,6 +113,9 @@ class NetCDFSequenceDataset(Dataset):
         self.ds_wind = xr.open_dataset(cfg["wind_path"])
         self.ds_sla = xr.open_dataset(cfg["sla_path"])
         self.ds_heat = xr.open_dataset(cfg["heat_path"]) if cfg.get("heat_path") else None
+        self.ocean_mask = None
+        if cfg.get("ocean_mask_path"):
+            self.ocean_mask = _load_static_mask(cfg["ocean_mask_path"], cfg.get("ocean_mask_var", "ocean_mask"))
 
         self.sources: Dict[str, Tuple[xr.Dataset, str, str]] = {}
         self._register("sst", self.ds_sst, [variables.get("sst", "sst"), "sst", "ssta"])
@@ -155,10 +175,16 @@ class NetCDFSequenceDataset(Dataset):
         channels = [self._read_channel(name, start, self.input_len) for name in self.channel_names]
         x = np.stack(channels, axis=1)  # T, C, H, W
         y = self._read_channel("sst", start + self.input_len, self.pred_len)[:, None, :, :]
+        last_sst = self._read_channel("sst", start + self.input_len - 1, 1)[0][None, :, :]
 
         mask = np.isfinite(y).astype(np.float32)
+        if self.ocean_mask is not None:
+            if self.ocean_mask.shape != y.shape[-2:]:
+                raise ValueError(f"Ocean mask shape {self.ocean_mask.shape} does not match target shape {y.shape[-2:]}")
+            mask = mask * self.ocean_mask[None, None, :, :]
         x = np.nan_to_num(x, nan=0.0, posinf=0.0, neginf=0.0)
         y = np.nan_to_num(y, nan=0.0, posinf=0.0, neginf=0.0)
+        last_sst = np.nan_to_num(last_sst, nan=0.0, posinf=0.0, neginf=0.0)
 
         if self.stats is not None:
             mean = self.stats.mean[None, :, None, None]
@@ -169,6 +195,7 @@ class NetCDFSequenceDataset(Dataset):
             "x": torch.from_numpy(x.astype(np.float32)),
             "y": torch.from_numpy(y.astype(np.float32)),
             "mask": torch.from_numpy(mask.astype(np.float32)),
+            "last_sst": torch.from_numpy(last_sst.astype(np.float32)),
         }
 
 
@@ -186,6 +213,8 @@ def compute_channel_stats(
         for c, name in enumerate(dataset.channel_names):
             arr = dataset._read_channel(name, start, dataset.input_len)
             valid = np.isfinite(arr)
+            if dataset.ocean_mask is not None:
+                valid = valid & (dataset.ocean_mask[None, :, :] > 0)
             vals = arr[valid].astype(np.float64)
             sums[c] += vals.sum()
             sq_sums[c] += np.square(vals).sum()

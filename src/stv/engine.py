@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Dict
+from typing import Dict, Optional
 
 import torch
 from torch.utils.data import DataLoader
@@ -9,10 +9,60 @@ from tqdm import tqdm
 from .utils import masked_mae, masked_mse, regression_metrics
 
 
-def make_loss(pred: torch.Tensor, target: torch.Tensor, mask: torch.Tensor, mae_weight: float) -> torch.Tensor:
-    mse = masked_mse(pred, target, mask)
-    mae = masked_mae(pred, target, mask)
-    return mse + mae_weight * mae
+def _grad_x(x: torch.Tensor) -> torch.Tensor:
+    out = torch.zeros_like(x)
+    out[..., 1:-1] = (x[..., 2:] - x[..., :-2]) * 0.5
+    out[..., 0] = x[..., 1] - x[..., 0]
+    out[..., -1] = x[..., -1] - x[..., -2]
+    return out
+
+
+def _grad_y(x: torch.Tensor) -> torch.Tensor:
+    out = torch.zeros_like(x)
+    out[..., 1:-1, :] = (x[..., 2:, :] - x[..., :-2, :]) * 0.5
+    out[..., 0, :] = x[..., 1, :] - x[..., 0, :]
+    out[..., -1, :] = x[..., -1, :] - x[..., -2, :]
+    return out
+
+
+def _weighted_masked_mean(values: torch.Tensor, mask: torch.Tensor, weight: torch.Tensor) -> torch.Tensor:
+    weight = weight.to(dtype=values.dtype)
+    mask = mask.to(dtype=values.dtype)
+    denom = (mask * weight).sum().clamp_min(1e-6)
+    return (values * mask * weight).sum() / denom
+
+
+def make_loss(
+    pred: torch.Tensor,
+    target: torch.Tensor,
+    mask: torch.Tensor,
+    mae_weight: float,
+    last_sst: Optional[torch.Tensor] = None,
+    tendency_weight: float = 0.0,
+    tendency_threshold: float = 0.5,
+    gradient_weight: float = 0.0,
+) -> torch.Tensor:
+    weight = torch.ones_like(target)
+    if tendency_weight > 0 and last_sst is not None:
+        if last_sst.ndim == 3:
+            last_sst = last_sst[:, None]
+        tendency = (target - last_sst[:, None]).abs()
+        scale = (tendency / max(float(tendency_threshold), 1e-6)).clamp(max=1.0)
+        weight = weight + float(tendency_weight) * scale
+
+    mse = _weighted_masked_mean((pred - target).square(), mask, weight)
+    mae = _weighted_masked_mean((pred - target).abs(), mask, weight)
+    if tendency_weight <= 0:
+        mse = masked_mse(pred, target, mask)
+        mae = masked_mae(pred, target, mask)
+    loss = mse + mae_weight * mae
+
+    if gradient_weight > 0:
+        grad_err_x = (_grad_x(pred) - _grad_x(target)).abs()
+        grad_err_y = (_grad_y(pred) - _grad_y(target)).abs()
+        grad_loss = _weighted_masked_mean(grad_err_x + grad_err_y, mask, weight)
+        loss = loss + float(gradient_weight) * grad_loss
+    return loss
 
 
 def train_one_epoch(
@@ -24,6 +74,9 @@ def train_one_epoch(
     mae_weight: float,
     grad_clip: float,
     amp: bool,
+    tendency_weight: float = 0.0,
+    tendency_threshold: float = 0.5,
+    gradient_weight: float = 0.0,
     desc: str = "train",
 ) -> Dict[str, float]:
     model.train()
@@ -34,10 +87,22 @@ def train_one_epoch(
         x = batch["x"].to(device, non_blocking=True)
         y = batch["y"].to(device, non_blocking=True)
         mask = batch["mask"].to(device, non_blocking=True)
+        last_sst = batch.get("last_sst")
+        if last_sst is not None:
+            last_sst = last_sst.to(device, non_blocking=True)
         optimizer.zero_grad(set_to_none=True)
         with torch.amp.autocast("cuda", enabled=amp):
-            pred = model(x)
-            loss = make_loss(pred, y, mask, mae_weight)
+            pred = model(x, last_sst=last_sst)
+            loss = make_loss(
+                pred,
+                y,
+                mask,
+                mae_weight,
+                last_sst=last_sst,
+                tendency_weight=tendency_weight,
+                tendency_threshold=tendency_threshold,
+                gradient_weight=gradient_weight,
+            )
         scaler.scale(loss).backward()
         if grad_clip > 0:
             scaler.unscale_(optimizer)
@@ -60,6 +125,9 @@ def evaluate(
     loader: DataLoader,
     device: torch.device,
     mae_weight: float,
+    tendency_weight: float = 0.0,
+    tendency_threshold: float = 0.5,
+    gradient_weight: float = 0.0,
     split: str = "val",
 ) -> Dict[str, float]:
     model.eval()
@@ -70,8 +138,20 @@ def evaluate(
         x = batch["x"].to(device, non_blocking=True)
         y = batch["y"].to(device, non_blocking=True)
         mask = batch["mask"].to(device, non_blocking=True)
-        pred = model(x)
-        loss = make_loss(pred, y, mask, mae_weight)
+        last_sst = batch.get("last_sst")
+        if last_sst is not None:
+            last_sst = last_sst.to(device, non_blocking=True)
+        pred = model(x, last_sst=last_sst)
+        loss = make_loss(
+            pred,
+            y,
+            mask,
+            mae_weight,
+            last_sst=last_sst,
+            tendency_weight=tendency_weight,
+            tendency_threshold=tendency_threshold,
+            gradient_weight=gradient_weight,
+        )
         metrics = regression_metrics(pred, y, mask)
         total_loss += float(loss.detach().cpu())
         for k in sums:

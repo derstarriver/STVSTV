@@ -51,7 +51,7 @@ def stats_signature(cfg: dict, channel_names: list) -> dict:
 
 # python scripts/train.py --config configs/stvformer_dynamics.yaml
 # python scripts/train.py --config configs/stvformer_dynamics.yaml --resume outputs/stvformer_dynamics/last.pt
-# python scripts/test.py --config configs/stvformer_dynamics.yaml --checkpoint outputs/stvformer_gated_residual_odam_mask_0utc/best.pt
+# python scripts/test.py --config configs/ablation_gated_odam_plain_loss.yaml --checkpoint outputs/stvformer_gated_residual_odam_plain_loss/best.pt
 
 #
 # PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/train.py --config configs/stvformer_dynamics.yaml

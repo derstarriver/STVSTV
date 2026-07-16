@@ -172,10 +172,15 @@ class STVDynamicsModel(nn.Module):
         patch = int(mcfg["patch_size"])
         dropout = float(mcfg.get("dropout", 0.0))
         self.prediction_mode = str(mcfg.get("prediction_mode", "direct"))
-        if self.prediction_mode not in {"direct", "gated_residual"}:
+        if self.prediction_mode not in {"direct", "residual", "gated_residual"}:
             raise ValueError(f"Unsupported prediction_mode: {self.prediction_mode}")
 
         self.sst_embed = ConvEmbed(1, dim, patch, dropout)
+        self.residual_source = str(mcfg.get("residual_source", "sst"))
+        if self.residual_source not in {"sst", "all"}:
+            raise ValueError(f"Unsupported residual_source: {self.residual_source}")
+        if self.residual_source == "all":
+            self.all_embed = ConvEmbed(len(channel_names), dim, patch, dropout)
         self.use_dynamics = bool(mcfg.get("use_dynamics", True))
         self.use_heat_budget = bool(mcfg.get("use_heat_budget", False))
         if self.prediction_mode == "gated_residual" and not self.use_dynamics:
@@ -212,6 +217,8 @@ class STVDynamicsModel(nn.Module):
         self.norm = nn.LayerNorm(dim)
         if self.prediction_mode == "direct":
             self.head = self._make_head(dim, self.pred_len)
+        elif self.prediction_mode == "residual":
+            self.base_delta_head = self._make_head(dim, self.pred_len)
         else:
             gr_cfg = mcfg.get("gated_residual", {})
             self.dyn_delta_scale = float(gr_cfg.get("dyn_delta_scale", 1.0))
@@ -244,21 +251,26 @@ class STVDynamicsModel(nn.Module):
         sst = x[:, :, self.channel_to_idx["sst"] : self.channel_to_idx["sst"] + 1]
         sst_feat = self.sst_embed(sst)
 
-        if self.prediction_mode == "gated_residual":
+        if self.prediction_mode in {"residual", "gated_residual"}:
             if last_sst is None:
-                raise ValueError("prediction_mode=gated_residual requires last_sst. Use batch['last_sst'] when calling the model.")
+                raise ValueError(f"prediction_mode={self.prediction_mode} requires last_sst. Use batch['last_sst'] when calling the model.")
             if last_sst.ndim == 3:
                 last_sst = last_sst[:, None]
 
-            sst_last = self._run_blocks(sst_feat)
+            residual_feat = self.all_embed(x) if self.residual_source == "all" else sst_feat
+            sst_last = self._run_blocks(residual_feat)
+            base_delta = self.base_delta_head(sst_last)
+            base_delta = F.interpolate(base_delta, size=(h, w), mode="bilinear", align_corners=False)
+            if self.prediction_mode == "residual":
+                out = last_sst + base_delta
+                return out[:, :, None, :, :]
+
             dyn_feat = self.dynamics(x)
             dyn_last = dyn_feat[:, -1]
 
-            base_delta = self.base_delta_head(sst_last)
             dyn_delta = self.dyn_delta_head(dyn_last) * self.dyn_delta_scale
             gate = torch.sigmoid(self.gate_head(torch.cat([sst_last, dyn_last], dim=1)))
 
-            base_delta = F.interpolate(base_delta, size=(h, w), mode="bilinear", align_corners=False)
             dyn_delta = F.interpolate(dyn_delta, size=(h, w), mode="bilinear", align_corners=False)
             gate = F.interpolate(gate, size=(h, w), mode="bilinear", align_corners=False)
 

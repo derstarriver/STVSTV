@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import math
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Union
 
 import torch
 from torch import nn
@@ -172,7 +172,7 @@ class STVDynamicsModel(nn.Module):
         patch = int(mcfg["patch_size"])
         dropout = float(mcfg.get("dropout", 0.0))
         self.prediction_mode = str(mcfg.get("prediction_mode", "direct"))
-        if self.prediction_mode not in {"direct", "residual", "gated_residual"}:
+        if self.prediction_mode not in {"direct", "residual", "gated_residual", "signed_gated_residual"}:
             raise ValueError(f"Unsupported prediction_mode: {self.prediction_mode}")
 
         self.sst_embed = ConvEmbed(1, dim, patch, dropout)
@@ -183,8 +183,8 @@ class STVDynamicsModel(nn.Module):
             self.all_embed = ConvEmbed(len(channel_names), dim, patch, dropout)
         self.use_dynamics = bool(mcfg.get("use_dynamics", True))
         self.use_heat_budget = bool(mcfg.get("use_heat_budget", False))
-        if self.prediction_mode == "gated_residual" and not self.use_dynamics:
-            raise ValueError("prediction_mode=gated_residual requires model.use_dynamics=true")
+        if self.prediction_mode in {"gated_residual", "signed_gated_residual"} and not self.use_dynamics:
+            raise ValueError(f"prediction_mode={self.prediction_mode} requires model.use_dynamics=true")
 
         fusion_parts = 1
         if self.use_dynamics:
@@ -219,7 +219,7 @@ class STVDynamicsModel(nn.Module):
             self.head = self._make_head(dim, self.pred_len)
         elif self.prediction_mode == "residual":
             self.base_delta_head = self._make_head(dim, self.pred_len)
-        else:
+        elif self.prediction_mode == "gated_residual":
             gr_cfg = mcfg.get("gated_residual", {})
             self.dyn_delta_scale = float(gr_cfg.get("dyn_delta_scale", 1.0))
             self.base_delta_head = self._make_head(dim, self.pred_len)
@@ -229,6 +229,19 @@ class STVDynamicsModel(nn.Module):
             final_gate = self.gate_head[-1]
             if isinstance(final_gate, nn.Conv2d):
                 nn.init.constant_(final_gate.bias, gate_bias)
+        else:
+            sgr_cfg = mcfg.get("signed_gated_residual", {})
+            self.dyn_delta_scale = float(sgr_cfg.get("dyn_delta_scale", 1.0))
+            self.base_delta_head = self._make_head(dim, self.pred_len)
+            self.warm_amp_head = self._make_head(dim, self.pred_len)
+            self.cool_amp_head = self._make_head(dim, self.pred_len)
+            self.warm_gate_head = self._make_head(dim * 2, self.pred_len)
+            self.cool_gate_head = self._make_head(dim * 2, self.pred_len)
+            gate_bias = float(sgr_cfg.get("gate_init_bias", -2.0))
+            for gate_head in (self.warm_gate_head, self.cool_gate_head):
+                final_gate = gate_head[-1]
+                if isinstance(final_gate, nn.Conv2d):
+                    nn.init.constant_(final_gate.bias, gate_bias)
 
     @staticmethod
     def _make_head(in_dim: int, out_dim: int) -> nn.Sequential:
@@ -246,12 +259,17 @@ class STVDynamicsModel(nn.Module):
         z = self.norm(z)
         return z[:, -1].reshape(b, hp, wp, -1).permute(0, 3, 1, 2)
 
-    def forward(self, x: torch.Tensor, last_sst: Optional[torch.Tensor] = None) -> torch.Tensor:
+    def forward(
+        self,
+        x: torch.Tensor,
+        last_sst: Optional[torch.Tensor] = None,
+        return_components: bool = False,
+    ) -> Union[torch.Tensor, Dict[str, torch.Tensor]]:
         _, _, _, h, w = x.shape
         sst = x[:, :, self.channel_to_idx["sst"] : self.channel_to_idx["sst"] + 1]
         sst_feat = self.sst_embed(sst)
 
-        if self.prediction_mode in {"residual", "gated_residual"}:
+        if self.prediction_mode in {"residual", "gated_residual", "signed_gated_residual"}:
             if last_sst is None:
                 raise ValueError(f"prediction_mode={self.prediction_mode} requires last_sst. Use batch['last_sst'] when calling the model.")
             if last_sst.ndim == 3:
@@ -263,19 +281,65 @@ class STVDynamicsModel(nn.Module):
             base_delta = F.interpolate(base_delta, size=(h, w), mode="bilinear", align_corners=False)
             if self.prediction_mode == "residual":
                 out = last_sst + base_delta
-                return out[:, :, None, :, :]
+                pred = out[:, :, None, :, :]
+                if return_components:
+                    return {"pred": pred, "base_delta": base_delta[:, :, None, :, :]}
+                return pred
 
             dyn_feat = self.dynamics(x)
             dyn_last = dyn_feat[:, -1]
 
-            dyn_delta = self.dyn_delta_head(dyn_last) * self.dyn_delta_scale
-            gate = torch.sigmoid(self.gate_head(torch.cat([sst_last, dyn_last], dim=1)))
+            if self.prediction_mode == "gated_residual":
+                dyn_delta = self.dyn_delta_head(dyn_last) * self.dyn_delta_scale
+                gate = torch.sigmoid(self.gate_head(torch.cat([sst_last, dyn_last], dim=1)))
 
-            dyn_delta = F.interpolate(dyn_delta, size=(h, w), mode="bilinear", align_corners=False)
-            gate = F.interpolate(gate, size=(h, w), mode="bilinear", align_corners=False)
+                dyn_delta = F.interpolate(dyn_delta, size=(h, w), mode="bilinear", align_corners=False)
+                gate = F.interpolate(gate, size=(h, w), mode="bilinear", align_corners=False)
 
-            out = last_sst + base_delta + gate * dyn_delta
-            return out[:, :, None, :, :]
+                contribution = gate * dyn_delta
+                out = last_sst + base_delta + contribution
+                pred = out[:, :, None, :, :]
+                if return_components:
+                    return {
+                        "pred": pred,
+                        "base_delta": base_delta[:, :, None, :, :],
+                        "dyn_delta": dyn_delta[:, :, None, :, :],
+                        "gate": gate[:, :, None, :, :],
+                        "odam_contribution": contribution[:, :, None, :, :],
+                    }
+                return pred
+
+            gate_input = torch.cat([sst_last, dyn_last], dim=1)
+            warm_gate = torch.sigmoid(self.warm_gate_head(gate_input))
+            cool_gate = torch.sigmoid(self.cool_gate_head(gate_input))
+            warm_amp = F.softplus(self.warm_amp_head(dyn_last)) * self.dyn_delta_scale
+            cool_amp = F.softplus(self.cool_amp_head(dyn_last)) * self.dyn_delta_scale
+
+            warm_gate = F.interpolate(warm_gate, size=(h, w), mode="bilinear", align_corners=False)
+            cool_gate = F.interpolate(cool_gate, size=(h, w), mode="bilinear", align_corners=False)
+            warm_amp = F.interpolate(warm_amp, size=(h, w), mode="bilinear", align_corners=False)
+            cool_amp = F.interpolate(cool_amp, size=(h, w), mode="bilinear", align_corners=False)
+
+            warm_contribution = warm_gate * warm_amp
+            cool_contribution = cool_gate * cool_amp
+            contribution = warm_contribution - cool_contribution
+            out = last_sst + base_delta + contribution
+            pred = out[:, :, None, :, :]
+            if return_components:
+                return {
+                    "pred": pred,
+                    "base_delta": base_delta[:, :, None, :, :],
+                    "dyn_delta": contribution[:, :, None, :, :],
+                    "gate": torch.maximum(warm_gate, cool_gate)[:, :, None, :, :],
+                    "odam_contribution": contribution[:, :, None, :, :],
+                    "warm_gate": warm_gate[:, :, None, :, :],
+                    "cool_gate": cool_gate[:, :, None, :, :],
+                    "warm_amp": warm_amp[:, :, None, :, :],
+                    "cool_amp": cool_amp[:, :, None, :, :],
+                    "warm_contribution": warm_contribution[:, :, None, :, :],
+                    "cool_contribution": cool_contribution[:, :, None, :, :],
+                }
+            return pred
 
         feats = [sst_feat]
         if self.use_dynamics:
@@ -295,4 +359,7 @@ class STVDynamicsModel(nn.Module):
         last = z[:, -1].reshape(b, hp, wp, d).permute(0, 3, 1, 2)
         out = self.head(last)
         out = F.interpolate(out, size=(h, w), mode="bilinear", align_corners=False)
-        return out[:, :, None, :, :]
+        pred = out[:, :, None, :, :]
+        if return_components:
+            return {"pred": pred}
+        return pred

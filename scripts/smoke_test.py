@@ -21,6 +21,7 @@ def main() -> None:
         ("residual", False, "sst"),
         ("residual", False, "all"),
         ("gated_residual", True, "sst"),
+        ("signed_gated_residual", True, "sst"),
     ]:
         cfg["model"]["prediction_mode"] = mode
         cfg["model"]["use_dynamics"] = use_dynamics

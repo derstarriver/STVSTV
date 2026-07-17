@@ -41,6 +41,11 @@ def make_loss(
     tendency_weight: float = 0.0,
     tendency_threshold: float = 0.5,
     gradient_weight: float = 0.0,
+    components: Optional[Dict[str, torch.Tensor]] = None,
+    signed_odam_reg_weight: float = 0.0,
+    weak_contribution_weight: float = 0.0,
+    signed_odam_threshold: float = 0.5,
+    weak_tendency_threshold: float = 0.2,
 ) -> torch.Tensor:
     weight = torch.ones_like(target)
     if tendency_weight > 0 and last_sst is not None:
@@ -62,6 +67,28 @@ def make_loss(
         grad_err_y = (_grad_y(pred) - _grad_y(target)).abs()
         grad_loss = _weighted_masked_mean(grad_err_x + grad_err_y, mask, weight)
         loss = loss + float(gradient_weight) * grad_loss
+
+    if components is not None and last_sst is not None:
+        if last_sst.ndim == 3:
+            last_sst = last_sst[:, None]
+        tendency = target - last_sst[:, None]
+        valid = mask > 0
+        if signed_odam_reg_weight > 0 and "warm_contribution" in components and "cool_contribution" in components:
+            warm = components["warm_contribution"]
+            cool = components["cool_contribution"]
+            strong_warming = valid & (tendency >= float(signed_odam_threshold))
+            strong_cooling = valid & (tendency <= -float(signed_odam_threshold))
+            reg = pred.new_tensor(0.0)
+            if strong_warming.any():
+                reg = reg + masked_mae(cool, torch.zeros_like(cool), strong_warming.to(dtype=mask.dtype))
+            if strong_cooling.any():
+                reg = reg + masked_mae(warm, torch.zeros_like(warm), strong_cooling.to(dtype=mask.dtype))
+            loss = loss + float(signed_odam_reg_weight) * reg
+        if weak_contribution_weight > 0 and "odam_contribution" in components:
+            weak = valid & (tendency.abs() < float(weak_tendency_threshold))
+            if weak.any():
+                weak_reg = masked_mae(components["odam_contribution"], torch.zeros_like(components["odam_contribution"]), weak.to(dtype=mask.dtype))
+                loss = loss + float(weak_contribution_weight) * weak_reg
     return loss
 
 
@@ -77,6 +104,10 @@ def train_one_epoch(
     tendency_weight: float = 0.0,
     tendency_threshold: float = 0.5,
     gradient_weight: float = 0.0,
+    signed_odam_reg_weight: float = 0.0,
+    weak_contribution_weight: float = 0.0,
+    signed_odam_threshold: float = 0.5,
+    weak_tendency_threshold: float = 0.2,
     desc: str = "train",
 ) -> Dict[str, float]:
     model.train()
@@ -92,7 +123,10 @@ def train_one_epoch(
             last_sst = last_sst.to(device, non_blocking=True)
         optimizer.zero_grad(set_to_none=True)
         with torch.amp.autocast("cuda", enabled=amp):
-            pred = model(x, last_sst=last_sst)
+            need_components = signed_odam_reg_weight > 0 or weak_contribution_weight > 0
+            out = model(x, last_sst=last_sst, return_components=need_components)
+            components = out if isinstance(out, dict) else None
+            pred = out["pred"] if isinstance(out, dict) else out
             loss = make_loss(
                 pred,
                 y,
@@ -102,6 +136,11 @@ def train_one_epoch(
                 tendency_weight=tendency_weight,
                 tendency_threshold=tendency_threshold,
                 gradient_weight=gradient_weight,
+                components=components,
+                signed_odam_reg_weight=signed_odam_reg_weight,
+                weak_contribution_weight=weak_contribution_weight,
+                signed_odam_threshold=signed_odam_threshold,
+                weak_tendency_threshold=weak_tendency_threshold,
             )
         scaler.scale(loss).backward()
         if grad_clip > 0:
@@ -128,6 +167,10 @@ def evaluate(
     tendency_weight: float = 0.0,
     tendency_threshold: float = 0.5,
     gradient_weight: float = 0.0,
+    signed_odam_reg_weight: float = 0.0,
+    weak_contribution_weight: float = 0.0,
+    signed_odam_threshold: float = 0.5,
+    weak_tendency_threshold: float = 0.2,
     split: str = "val",
 ) -> Dict[str, float]:
     model.eval()
@@ -141,7 +184,10 @@ def evaluate(
         last_sst = batch.get("last_sst")
         if last_sst is not None:
             last_sst = last_sst.to(device, non_blocking=True)
-        pred = model(x, last_sst=last_sst)
+        need_components = signed_odam_reg_weight > 0 or weak_contribution_weight > 0
+        out = model(x, last_sst=last_sst, return_components=need_components)
+        components = out if isinstance(out, dict) else None
+        pred = out["pred"] if isinstance(out, dict) else out
         loss = make_loss(
             pred,
             y,
@@ -151,6 +197,11 @@ def evaluate(
             tendency_weight=tendency_weight,
             tendency_threshold=tendency_threshold,
             gradient_weight=gradient_weight,
+            components=components,
+            signed_odam_reg_weight=signed_odam_reg_weight,
+            weak_contribution_weight=weak_contribution_weight,
+            signed_odam_threshold=signed_odam_threshold,
+            weak_tendency_threshold=weak_tendency_threshold,
         )
         metrics = regression_metrics(pred, y, mask)
         total_loss += float(loss.detach().cpu())

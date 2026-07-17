@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import math
-from typing import Dict, List, Optional, Union
+from typing import Dict, List, Optional, Tuple, Union
 
 import torch
 from torch import nn
@@ -32,6 +32,71 @@ class ConvEmbed(nn.Module):
         y = self.proj(x.reshape(b * t, c, h, w))
         _, d, hp, wp = y.shape
         return y.reshape(b, t, d, hp, wp)
+
+
+class RefinementDecoder(nn.Module):
+    def __init__(
+        self,
+        in_dim: int,
+        out_dim: int,
+        hidden_dim: int,
+        num_stages: int,
+        dropout: float,
+    ) -> None:
+        super().__init__()
+        self.in_proj = nn.Sequential(
+            nn.Conv2d(in_dim, hidden_dim, kernel_size=3, padding=1),
+            nn.GELU(),
+            nn.Dropout2d(dropout),
+        )
+        self.blocks = nn.ModuleList(
+            [
+                nn.Sequential(
+                    nn.Conv2d(hidden_dim, hidden_dim, kernel_size=3, padding=1),
+                    nn.GELU(),
+                    nn.Dropout2d(dropout),
+                )
+                for _ in range(num_stages)
+            ]
+        )
+        self.out = nn.Conv2d(hidden_dim, out_dim, kernel_size=1)
+
+    def forward(self, x: torch.Tensor, size: Tuple[int, int]) -> torch.Tensor:
+        y = self.in_proj(x)
+        for block in self.blocks:
+            y = F.interpolate(y, scale_factor=2, mode="bilinear", align_corners=False)
+            y = block(y)
+        if y.shape[-2:] != size:
+            y = F.interpolate(y, size=size, mode="bilinear", align_corners=False)
+        return self.out(y)
+
+
+class LeadConditionedHead(nn.Module):
+    def __init__(
+        self,
+        in_dim: int,
+        pred_len: int,
+        output_module: nn.Module,
+    ) -> None:
+        super().__init__()
+        self.pred_len = pred_len
+        self.output_module = output_module
+        self.lead_film = nn.Embedding(pred_len, in_dim * 2)
+        nn.init.zeros_(self.lead_film.weight)
+
+    def forward(self, x: torch.Tensor, size: Tuple[int, int]) -> torch.Tensor:
+        b, c, h, w = x.shape
+        film = self.lead_film.weight.reshape(self.pred_len, 2, c)
+        gamma = film[:, 0].reshape(1, self.pred_len, c, 1, 1)
+        beta = film[:, 1].reshape(1, self.pred_len, c, 1, 1)
+        y = x[:, None] * (1.0 + gamma) + beta
+        y = y.reshape(b * self.pred_len, c, h, w)
+        if isinstance(self.output_module, RefinementDecoder):
+            y = self.output_module(y, size)
+        else:
+            y = self.output_module(y)
+            y = F.interpolate(y, size=size, mode="bilinear", align_corners=False)
+        return y.reshape(b, self.pred_len, *size)
 
 
 class OceanDynamicsModule(nn.Module):
@@ -171,6 +236,12 @@ class STVDynamicsModel(nn.Module):
         dim = int(mcfg["embed_dim"])
         patch = int(mcfg["patch_size"])
         dropout = float(mcfg.get("dropout", 0.0))
+        decoder_cfg = mcfg.get("decoder", {})
+        self.use_refinement_decoder = bool(decoder_cfg.get("enabled", False))
+        self.decoder_hidden_dim = int(decoder_cfg.get("hidden_dim", max(dim // 2, 32)))
+        self.decoder_stages = int(decoder_cfg.get("stages", max(int(math.log2(patch)) if patch > 1 else 0, 1)))
+        lead_cfg = mcfg.get("lead_time", {})
+        self.use_lead_time_embedding = bool(lead_cfg.get("enabled", False))
         self.prediction_mode = str(mcfg.get("prediction_mode", "direct"))
         if self.prediction_mode not in {"direct", "residual", "gated_residual", "signed_gated_residual"}:
             raise ValueError(f"Unsupported prediction_mode: {self.prediction_mode}")
@@ -226,9 +297,7 @@ class STVDynamicsModel(nn.Module):
             self.dyn_delta_head = self._make_head(dim, self.pred_len)
             self.gate_head = self._make_head(dim * 2, self.pred_len)
             gate_bias = float(gr_cfg.get("gate_init_bias", -2.0))
-            final_gate = self.gate_head[-1]
-            if isinstance(final_gate, nn.Conv2d):
-                nn.init.constant_(final_gate.bias, gate_bias)
+            self._init_output_bias(self.gate_head, gate_bias)
         else:
             sgr_cfg = mcfg.get("signed_gated_residual", {})
             self.dyn_delta_scale = float(sgr_cfg.get("dyn_delta_scale", 1.0))
@@ -239,17 +308,48 @@ class STVDynamicsModel(nn.Module):
             self.cool_gate_head = self._make_head(dim * 2, self.pred_len)
             gate_bias = float(sgr_cfg.get("gate_init_bias", -2.0))
             for gate_head in (self.warm_gate_head, self.cool_gate_head):
-                final_gate = gate_head[-1]
-                if isinstance(final_gate, nn.Conv2d):
-                    nn.init.constant_(final_gate.bias, gate_bias)
+                self._init_output_bias(gate_head, gate_bias)
 
     @staticmethod
-    def _make_head(in_dim: int, out_dim: int) -> nn.Sequential:
+    def _make_conv_head(in_dim: int, out_dim: int) -> nn.Sequential:
         return nn.Sequential(
             nn.Conv2d(in_dim, in_dim, kernel_size=3, padding=1),
             nn.GELU(),
             nn.Conv2d(in_dim, out_dim, kernel_size=1),
         )
+
+    def _make_head(self, in_dim: int, out_dim: int) -> nn.Module:
+        inner_out_dim = 1 if self.use_lead_time_embedding and out_dim == self.pred_len else out_dim
+        if self.use_refinement_decoder:
+            output_module = RefinementDecoder(
+                in_dim,
+                inner_out_dim,
+                hidden_dim=self.decoder_hidden_dim,
+                num_stages=self.decoder_stages,
+                dropout=0.0,
+            )
+        else:
+            output_module = self._make_conv_head(in_dim, inner_out_dim)
+        if self.use_lead_time_embedding and out_dim == self.pred_len:
+            return LeadConditionedHead(in_dim, self.pred_len, output_module)
+        return output_module
+
+    @staticmethod
+    def _init_output_bias(head: nn.Module, value: float) -> None:
+        if isinstance(head, LeadConditionedHead):
+            head = head.output_module
+        final = head.out if isinstance(head, RefinementDecoder) else head[-1]
+        if isinstance(final, nn.Conv2d):
+            nn.init.constant_(final.bias, value)
+
+    @staticmethod
+    def _apply_head(head: nn.Module, x: torch.Tensor, size: Tuple[int, int]) -> torch.Tensor:
+        if isinstance(head, LeadConditionedHead):
+            return head(x, size)
+        if isinstance(head, RefinementDecoder):
+            return head(x, size)
+        y = head(x)
+        return F.interpolate(y, size=size, mode="bilinear", align_corners=False)
 
     def _run_blocks(self, z: torch.Tensor) -> torch.Tensor:
         b, t, _, hp, wp = z.shape
@@ -277,8 +377,7 @@ class STVDynamicsModel(nn.Module):
 
             residual_feat = self.all_embed(x) if self.residual_source == "all" else sst_feat
             sst_last = self._run_blocks(residual_feat)
-            base_delta = self.base_delta_head(sst_last)
-            base_delta = F.interpolate(base_delta, size=(h, w), mode="bilinear", align_corners=False)
+            base_delta = self._apply_head(self.base_delta_head, sst_last, (h, w))
             if self.prediction_mode == "residual":
                 out = last_sst + base_delta
                 pred = out[:, :, None, :, :]
@@ -290,11 +389,8 @@ class STVDynamicsModel(nn.Module):
             dyn_last = dyn_feat[:, -1]
 
             if self.prediction_mode == "gated_residual":
-                dyn_delta = self.dyn_delta_head(dyn_last) * self.dyn_delta_scale
-                gate = torch.sigmoid(self.gate_head(torch.cat([sst_last, dyn_last], dim=1)))
-
-                dyn_delta = F.interpolate(dyn_delta, size=(h, w), mode="bilinear", align_corners=False)
-                gate = F.interpolate(gate, size=(h, w), mode="bilinear", align_corners=False)
+                dyn_delta = self._apply_head(self.dyn_delta_head, dyn_last, (h, w)) * self.dyn_delta_scale
+                gate = torch.sigmoid(self._apply_head(self.gate_head, torch.cat([sst_last, dyn_last], dim=1), (h, w)))
 
                 contribution = gate * dyn_delta
                 out = last_sst + base_delta + contribution
@@ -310,15 +406,10 @@ class STVDynamicsModel(nn.Module):
                 return pred
 
             gate_input = torch.cat([sst_last, dyn_last], dim=1)
-            warm_gate = torch.sigmoid(self.warm_gate_head(gate_input))
-            cool_gate = torch.sigmoid(self.cool_gate_head(gate_input))
-            warm_amp = F.softplus(self.warm_amp_head(dyn_last)) * self.dyn_delta_scale
-            cool_amp = F.softplus(self.cool_amp_head(dyn_last)) * self.dyn_delta_scale
-
-            warm_gate = F.interpolate(warm_gate, size=(h, w), mode="bilinear", align_corners=False)
-            cool_gate = F.interpolate(cool_gate, size=(h, w), mode="bilinear", align_corners=False)
-            warm_amp = F.interpolate(warm_amp, size=(h, w), mode="bilinear", align_corners=False)
-            cool_amp = F.interpolate(cool_amp, size=(h, w), mode="bilinear", align_corners=False)
+            warm_gate = torch.sigmoid(self._apply_head(self.warm_gate_head, gate_input, (h, w)))
+            cool_gate = torch.sigmoid(self._apply_head(self.cool_gate_head, gate_input, (h, w)))
+            warm_amp = F.softplus(self._apply_head(self.warm_amp_head, dyn_last, (h, w))) * self.dyn_delta_scale
+            cool_amp = F.softplus(self._apply_head(self.cool_amp_head, dyn_last, (h, w))) * self.dyn_delta_scale
 
             warm_contribution = warm_gate * warm_amp
             cool_contribution = cool_gate * cool_amp
@@ -357,8 +448,7 @@ class STVDynamicsModel(nn.Module):
         z = self.norm(z)
 
         last = z[:, -1].reshape(b, hp, wp, d).permute(0, 3, 1, 2)
-        out = self.head(last)
-        out = F.interpolate(out, size=(h, w), mode="bilinear", align_corners=False)
+        out = self._apply_head(self.head, last, (h, w))
         pred = out[:, :, None, :, :]
         if return_components:
             return {"pred": pred}

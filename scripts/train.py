@@ -30,6 +30,10 @@ def loss_kwargs(cfg: dict) -> dict:
         "tendency_weight": float(training.get("tendency_loss_weight", 0.0)),
         "tendency_threshold": float(training.get("tendency_loss_threshold", 0.5)),
         "gradient_weight": float(training.get("gradient_loss_weight", 0.0)),
+        "signed_odam_reg_weight": float(training.get("signed_odam_reg_weight", 0.0)),
+        "weak_contribution_weight": float(training.get("weak_contribution_weight", 0.0)),
+        "signed_odam_threshold": float(training.get("signed_odam_threshold", 0.5)),
+        "weak_tendency_threshold": float(training.get("weak_tendency_threshold", 0.2)),
     }
 
 

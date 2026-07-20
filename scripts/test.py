@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT))
 
 from src.stv.data import ChannelStats, NetCDFSequenceDataset, build_channel_names
 from src.stv.engine import evaluate
-from src.stv.model import STVDynamicsModel
+from src.stv.model_factory import build_model
 from src.stv.utils import default_device, load_config
 
 
@@ -59,7 +59,7 @@ def main() -> None:
     )
 
     device = default_device()
-    model = STVDynamicsModel(cfg, channel_names).to(device)
+    model = build_model(cfg, channel_names).to(device)
     model.load_state_dict(ckpt["model"])
     metrics = evaluate(
         model,

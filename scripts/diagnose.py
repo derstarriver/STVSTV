@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from src.stv.data import ChannelStats, NetCDFSequenceDataset, build_channel_names
-from src.stv.model import STVDynamicsModel
+from src.stv.model_factory import build_model
 from src.stv.utils import default_device, ensure_dir, load_config
 
 
@@ -128,6 +128,20 @@ def update_bin(stats: Dict[str, Dict[str, float]], name: str, err: torch.Tensor,
     stats[name]["count"] += count
 
 
+def restore_sst_for_metrics(
+    batch: Dict[str, torch.Tensor],
+    pred: torch.Tensor,
+    target: torch.Tensor,
+    last_sst: torch.Tensor,
+    device: torch.device,
+) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    if "target_climatology" not in batch:
+        return pred, target, last_sst
+    target_clim = batch["target_climatology"].to(device, non_blocking=True)
+    last_clim = batch["last_sst_climatology"].to(device, non_blocking=True)
+    return pred + target_clim, target + target_clim, last_sst + last_clim
+
+
 def finalize_metric(sse: np.ndarray, sae: np.ndarray, count: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     mse = safe_div(sse, count)
     mae = safe_div(sae, count)
@@ -164,7 +178,7 @@ def main() -> None:
     )
 
     device = default_device()
-    model = STVDynamicsModel(cfg, channel_names).to(device)
+    model = build_model(cfg, channel_names).to(device)
     model.load_state_dict(ckpt["model"])
     model.eval()
 
@@ -203,13 +217,14 @@ def main() -> None:
                 last_sst = last_sst.to(device, non_blocking=True)
 
             pred = model(x, last_sst=last_sst)
-            err = pred - y
+            pred_metric, y_metric, last_sst_metric = restore_sst_for_metrics(batch, pred, y, last_sst, device)
+            err = pred_metric - y_metric
             mask_f = mask.to(dtype=err.dtype)
-            pers = last_sst[:, None].expand_as(y)
-            pers_err = pers - y
+            pers = last_sst_metric[:, None].expand_as(y_metric)
+            pers_err = pers - y_metric
 
             if pixel_sse is None:
-                _, _, _, height, width = y.shape
+                _, _, _, height, width = y_metric.shape
                 shape = (pred_len, height, width)
                 pixel_sse = np.zeros(shape, dtype=np.float64)
                 pixel_sae = np.zeros(shape, dtype=np.float64)
@@ -231,12 +246,12 @@ def main() -> None:
             pixel_count += mask_f.sum(dim=(0, 2)).detach().cpu().numpy()
             pers_pixel_sse += (pers_err.square() * mask_f).sum(dim=(0, 2)).detach().cpu().numpy()
 
-            pred_sum += float((pred * mask_f).sum().detach().cpu())
-            target_sum += float((y * mask_f).sum().detach().cpu())
+            pred_sum += float((pred_metric * mask_f).sum().detach().cpu())
+            target_sum += float((y_metric * mask_f).sum().detach().cpu())
             value_count += float(mask_f.sum().detach().cpu())
 
-            grad_pred = tensor_grad_mag(pred)
-            grad_truth = tensor_grad_mag(y)
+            grad_pred = tensor_grad_mag(pred_metric)
+            grad_truth = tensor_grad_mag(y_metric)
             grad_diff = grad_pred - grad_truth
             grad_sse += float((grad_diff.square() * mask_f).sum().detach().cpu())
             grad_bias_sum += float((grad_diff * mask_f).sum().detach().cpu())
@@ -244,7 +259,7 @@ def main() -> None:
             grad_bias_map += (grad_diff * mask_f).sum(dim=(0, 2)).detach().cpu().numpy()
             grad_count_map += mask_f.sum(dim=(0, 2)).detach().cpu().numpy()
 
-            tendency = y - pers
+            tendency = y_metric - pers
             abs_tendency = tendency.abs()
             valid = mask > 0
             update_bin(tendency_bins, "weak_abs_lt_0.2C", err, valid & (abs_tendency < 0.2))

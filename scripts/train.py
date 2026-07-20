@@ -5,14 +5,14 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from torch.utils.data import DataLoader
+from torch.utils.data import DataLoader, WeightedRandomSampler
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.stv.data import ChannelStats, NetCDFSequenceDataset, build_channel_names, compute_channel_stats
+from src.stv.data import ChannelStats, NetCDFSequenceDataset, build_channel_names, compute_channel_stats, compute_strong_tendency_sample_weights
 from src.stv.engine import evaluate, train_one_epoch
-from src.stv.model import STVDynamicsModel
+from src.stv.model_factory import build_model
 from src.stv.utils import default_device, ensure_dir, load_config, save_checkpoint, set_seed
 
 
@@ -47,14 +47,80 @@ def stats_signature(cfg: dict, channel_names: list) -> dict:
         "heat_path": data_cfg.get("heat_path"),
         "ocean_mask_path": data_cfg.get("ocean_mask_path"),
         "ocean_mask_var": data_cfg.get("ocean_mask_var", "ocean_mask"),
+        "use_sst_anomaly": data_cfg.get("use_sst_anomaly", False),
+        "climatology_path": data_cfg.get("climatology_path"),
+        "climatology_var": data_cfg.get("climatology_var", "sst_climatology"),
         "train_start": data_cfg.get("train_start"),
         "train_end": data_cfg.get("train_end"),
         "input_len": data_cfg.get("input_len"),
     }
 
 
+def sampler_signature(cfg: dict) -> dict:
+    data_cfg = cfg["data"]
+    sampler_cfg = cfg["training"].get("strong_tendency_sampler", {})
+    return {
+        "sst_path": data_cfg.get("sst_path"),
+        "ocean_mask_path": data_cfg.get("ocean_mask_path"),
+        "ocean_mask_var": data_cfg.get("ocean_mask_var", "ocean_mask"),
+        "use_sst_anomaly": data_cfg.get("use_sst_anomaly", False),
+        "climatology_path": data_cfg.get("climatology_path"),
+        "climatology_var": data_cfg.get("climatology_var", "sst_climatology"),
+        "train_start": data_cfg.get("train_start"),
+        "train_end": data_cfg.get("train_end"),
+        "input_len": data_cfg.get("input_len"),
+        "pred_len": data_cfg.get("pred_len"),
+        "threshold": sampler_cfg.get("threshold", 0.5),
+        "alpha": sampler_cfg.get("alpha", 2.0),
+        "power": sampler_cfg.get("power", 1.0),
+    }
+
+
+def build_train_sampler(cfg: dict, train_ds: NetCDFSequenceDataset, out_dir: Path) -> WeightedRandomSampler:
+    sampler_cfg = cfg["training"].get("strong_tendency_sampler", {})
+    signature = sampler_signature(cfg)
+    cache_path = out_dir / "strong_tendency_sampler_weights.npz"
+    weights = None
+    scores = None
+    if bool(sampler_cfg.get("cache", True)) and cache_path.exists():
+        cached = np.load(cache_path, allow_pickle=True)
+        cached_signature = cached["signature"].item()
+        if cached_signature == signature and int(cached["length"]) == len(train_ds):
+            weights = cached["weights"].astype(np.float32)
+            scores = cached["scores"].astype(np.float32)
+            print(f"Loaded cached strong tendency sampler weights from {cache_path}")
+        else:
+            print(f"Ignoring stale strong tendency sampler cache: {cache_path}")
+    if weights is None:
+        print("Computing strong tendency sampler weights...")
+        weights, scores = compute_strong_tendency_sample_weights(
+            train_ds,
+            threshold=float(sampler_cfg.get("threshold", 0.5)),
+            alpha=float(sampler_cfg.get("alpha", 2.0)),
+            power=float(sampler_cfg.get("power", 1.0)),
+        )
+        if bool(sampler_cfg.get("cache", True)):
+            np.savez(
+                cache_path,
+                signature=np.asarray(signature, dtype=object),
+                length=np.asarray(len(train_ds), dtype=np.int64),
+                weights=weights,
+                scores=scores,
+            )
+    print(
+        "Strong tendency sampler: "
+        f"score_mean={float(np.mean(scores)):.6f} score_max={float(np.max(scores)):.6f} "
+        f"weight_min={float(np.min(weights)):.3f} weight_max={float(np.max(weights)):.3f}"
+    )
+    return WeightedRandomSampler(
+        weights=torch.as_tensor(weights, dtype=torch.double),
+        num_samples=int(sampler_cfg.get("num_samples", len(train_ds))),
+        replacement=bool(sampler_cfg.get("replacement", True)),
+    )
+
+
 # python scripts/train.py --config configs/stvformer_dynamics.yaml
-# python scripts/train.py --config configs/stvformer_dynamics.yaml --resume outputs/stvformer_dynamics/last.pt
+# python scripts/train.py --config configs/ablation_signed_gated_odam_decoder_sampler.yaml --resume outputs/stvformer_signed_gated_odam_decoder_sampler/last.pt
 # python scripts/test.py --config configs/ablation_gated_odam_plain_loss.yaml --checkpoint outputs/stvformer_gated_residual_odam_plain_loss/best.pt
 
 #
@@ -108,10 +174,14 @@ def main() -> None:
     val_ds = NetCDFSequenceDataset(cfg["data"], "val", channel_names, stats=stats)
 
     num_workers = int(cfg["data"].get("num_workers", 0))
+    train_sampler = None
+    if bool(cfg["training"].get("strong_tendency_sampler", {}).get("enabled", False)):
+        train_sampler = build_train_sampler(cfg, train_ds, out_dir)
     train_loader = DataLoader(
         train_ds,
         batch_size=int(cfg["training"]["batch_size"]),
-        shuffle=True,
+        shuffle=train_sampler is None,
+        sampler=train_sampler,
         num_workers=num_workers,
         pin_memory=torch.cuda.is_available(),
         persistent_workers=num_workers > 0,
@@ -125,7 +195,7 @@ def main() -> None:
         persistent_workers=num_workers > 0,
     )
 
-    model = STVDynamicsModel(cfg, channel_names).to(device)
+    model = build_model(cfg, channel_names).to(device)
     optimizer = torch.optim.AdamW(
         model.parameters(),
         lr=float(cfg["training"]["lr"]),

@@ -5,4 +5,5 @@ torch>=2.1
 tqdm>=4.66
 xarray>=2024.1
 netCDF4>=1.6
+matplotlib>=3.7
 

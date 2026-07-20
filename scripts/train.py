@@ -118,7 +118,7 @@ def build_train_sampler(cfg: dict, train_ds: NetCDFSequenceDataset, out_dir: Pat
         replacement=bool(sampler_cfg.get("replacement", True)),
     )
 
-
+#4444
 # python scripts/train.py --config configs/stvformer_dynamics.yaml
 # python scripts/train.py --config configs/ablation_signed_gated_odam_decoder_sampler.yaml --resume outputs/stvformer_signed_gated_odam_decoder_sampler/last.pt
 # python scripts/test.py --config configs/ablation_gated_odam_plain_loss.yaml --checkpoint outputs/stvformer_gated_residual_odam_plain_loss/best.pt

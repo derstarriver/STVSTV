@@ -30,6 +30,20 @@
           </mappings>
         </serverdata>
       </paths>
+      <paths name="lql@10.245.0.244:22 password">
+        <serverdata>
+          <mappings>
+            <mapping local="$PROJECT_DIR$" web="/" />
+          </mappings>
+        </serverdata>
+      </paths>
+      <paths name="lql@10.245.0.244:22 password (2)">
+        <serverdata>
+          <mappings>
+            <mapping local="$PROJECT_DIR$" web="/" />
+          </mappings>
+        </serverdata>
+      </paths>
       <paths name="zhangxm@10.245.249.73:22 password">
         <serverdata>
           <mappings>

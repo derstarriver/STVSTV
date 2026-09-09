@@ -35,6 +35,13 @@ def save_checkpoint(path: str, **payload: Any) -> None:
     torch.save(payload, path)
 
 
+def attach_runtime_channel_stats(cfg: Dict[str, Any], channel_names: list, stats: Any) -> None:
+    runtime = cfg.setdefault("_runtime", {})
+    runtime["channel_names"] = list(channel_names)
+    runtime["channel_stats_mean"] = np.asarray(stats.mean, dtype=np.float32).reshape(-1).tolist()
+    runtime["channel_stats_std"] = np.asarray(stats.std, dtype=np.float32).reshape(-1).tolist()
+
+
 def masked_mean(values: torch.Tensor, mask: torch.Tensor, eps: float = 1e-6) -> torch.Tensor:
     mask = mask.to(dtype=values.dtype)
     return (values * mask).sum() / mask.sum().clamp_min(eps)
@@ -57,4 +64,3 @@ def regression_metrics(pred: torch.Tensor, target: torch.Tensor, mask: torch.Ten
         "rmse": float(torch.sqrt(mse).detach().cpu()),
         "mae": float(mae.detach().cpu()),
     }
-

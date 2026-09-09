@@ -1,5 +1,14 @@
 # 主干能力诊断实验
 
+2026-09-07 归档后，根 `configs/` 只保留两个仍有直接对照价值的配置：
+
+```text
+configs/temporal_unet_sla_film_wind_event_tendency_anomaly_stride3.yaml
+configs/temporal_unet_sst_only_signed_odam_anomaly_stride5_1985.yaml
+```
+
+其余 overfit/scale/ODAM/anomaly/SLA-FiLM/stride5/oldclim 历史配置已移动到 `configs/archive/`。下面部分旧命令保留为实验记录，如需复跑请把配置路径改到 `configs/archive/`。
+
 本目录用于独立验证当前模型是否主要受限于主干表达能力。这里的代码和配置与主项目 `scripts/`、`configs/` 分开，避免继续增加主目录混乱。
 
 ## 实验目标

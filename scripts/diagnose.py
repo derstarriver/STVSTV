@@ -18,8 +18,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from src.stv.data import ChannelStats, NetCDFSequenceDataset, build_channel_names
+from src.stv.engine import _batch_context
 from src.stv.model_factory import build_model
-from src.stv.utils import default_device, ensure_dir, load_config
+from src.stv.utils import attach_runtime_channel_stats, default_device, ensure_dir, load_config
 
 
 def load_checkpoint(path: str) -> dict:
@@ -164,6 +165,7 @@ def main() -> None:
         mean=np.asarray(ckpt["stats_mean"], dtype=np.float32),
         std=np.asarray(ckpt["stats_std"], dtype=np.float32),
     )
+    attach_runtime_channel_stats(cfg, channel_names, stats)
     output_dir = ensure_dir(args.output or str(Path(cfg["output_dir"]) / "diagnosis"))
 
     dataset = NetCDFSequenceDataset(cfg["data"], args.split, channel_names, stats=stats)
@@ -216,7 +218,11 @@ def main() -> None:
             if last_sst is not None:
                 last_sst = last_sst.to(device, non_blocking=True)
 
-            pred = model(x, last_sst=last_sst)
+            if bool(getattr(model, "uses_batch_context", False)):
+                pred = model(x, last_sst=last_sst, batch_context=_batch_context(batch, device))
+            else:
+                pred = model(x, last_sst=last_sst)
+            pred = pred["pred"] if isinstance(pred, dict) else pred
             pred_metric, y_metric, last_sst_metric = restore_sst_for_metrics(batch, pred, y, last_sst, device)
             err = pred_metric - y_metric
             mask_f = mask.to(dtype=err.dtype)

@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT))
 
 from src.stv.data import ChannelStats, NetCDFSequenceDataset, build_channel_names
 from src.stv.model_factory import build_model
-from src.stv.utils import default_device, ensure_dir, load_config
+from src.stv.utils import attach_runtime_channel_stats, default_device, ensure_dir, load_config
 
 
 def load_checkpoint(path: str) -> dict:
@@ -208,6 +208,7 @@ def main() -> None:
         mean=np.asarray(ckpt["stats_mean"], dtype=np.float32),
         std=np.asarray(ckpt["stats_std"], dtype=np.float32),
     )
+    attach_runtime_channel_stats(cfg, channel_names, stats)
     output_dir = ensure_dir(args.output or str(Path(cfg["output_dir"]) / "odam_internal_diagnosis"))
 
     dataset = NetCDFSequenceDataset(cfg["data"], args.split, channel_names, stats=stats)

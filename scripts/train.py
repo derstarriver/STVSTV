@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT))
 from src.stv.data import ChannelStats, NetCDFSequenceDataset, build_channel_names, compute_channel_stats, compute_strong_tendency_sample_weights
 from src.stv.engine import evaluate, train_one_epoch
 from src.stv.model_factory import build_model
-from src.stv.utils import default_device, ensure_dir, load_config, save_checkpoint, set_seed
+from src.stv.utils import attach_runtime_channel_stats, default_device, ensure_dir, load_config, save_checkpoint, set_seed
 
 
 def load_checkpoint(path: str) -> dict:
@@ -34,6 +34,13 @@ def loss_kwargs(cfg: dict) -> dict:
         "weak_contribution_weight": float(training.get("weak_contribution_weight", 0.0)),
         "signed_odam_threshold": float(training.get("signed_odam_threshold", 0.5)),
         "weak_tendency_threshold": float(training.get("weak_tendency_threshold", 0.2)),
+        "amplitude_loss_weight": float(training.get("amplitude_loss_weight", 0.0)),
+        "amplitude_loss_threshold": float(training.get("amplitude_loss_threshold", 0.5)),
+        "weak_amplitude_suppression_weight": float(training.get("weak_amplitude_suppression_weight", 0.0)),
+        "weak_amplitude_threshold": float(training.get("weak_amplitude_threshold", 0.2)),
+        "cooling_gate_supervision_weight": float(training.get("cooling_gate_supervision_weight", 0.0)),
+        "cooling_gate_threshold": float(training.get("cooling_gate_threshold", 0.5)),
+        "cooling_warming_protection_weight": float(training.get("cooling_warming_protection_weight", 0.0)),
     }
 
 
@@ -45,6 +52,8 @@ def stats_signature(cfg: dict, channel_names: list) -> dict:
         "wind_path": data_cfg.get("wind_path"),
         "sla_path": data_cfg.get("sla_path"),
         "heat_path": data_cfg.get("heat_path"),
+        "external_path": data_cfg.get("external_path"),
+        "external_paths": data_cfg.get("external_paths"),
         "ocean_mask_path": data_cfg.get("ocean_mask_path"),
         "ocean_mask_var": data_cfg.get("ocean_mask_var", "ocean_mask"),
         "use_sst_anomaly": data_cfg.get("use_sst_anomaly", False),
@@ -53,6 +62,10 @@ def stats_signature(cfg: dict, channel_names: list) -> dict:
         "train_start": data_cfg.get("train_start"),
         "train_end": data_cfg.get("train_end"),
         "input_len": data_cfg.get("input_len"),
+        "window_stride": data_cfg.get("window_stride", 1),
+        "train_stride": data_cfg.get("train_stride", data_cfg.get("window_stride", 1)),
+        "return_future_forcing_channels": data_cfg.get("return_future_forcing_channels", []),
+        "return_future_wind_proxy_channels": data_cfg.get("return_future_wind_proxy_channels", []),
     }
 
 
@@ -70,6 +83,12 @@ def sampler_signature(cfg: dict) -> dict:
         "train_end": data_cfg.get("train_end"),
         "input_len": data_cfg.get("input_len"),
         "pred_len": data_cfg.get("pred_len"),
+        "window_stride": data_cfg.get("window_stride", 1),
+        "train_stride": data_cfg.get("train_stride", data_cfg.get("window_stride", 1)),
+        "return_future_forcing_channels": data_cfg.get("return_future_forcing_channels", []),
+        "return_future_wind_proxy_channels": data_cfg.get("return_future_wind_proxy_channels", []),
+        "external_path": data_cfg.get("external_path"),
+        "external_paths": data_cfg.get("external_paths"),
         "threshold": sampler_cfg.get("threshold", 0.5),
         "alpha": sampler_cfg.get("alpha", 2.0),
         "power": sampler_cfg.get("power", 1.0),
@@ -172,6 +191,9 @@ def main() -> None:
             )
     train_ds = NetCDFSequenceDataset(cfg["data"], "train", channel_names, stats=stats)
     val_ds = NetCDFSequenceDataset(cfg["data"], "val", channel_names, stats=stats)
+    print(f"Train samples: {len(train_ds)}")
+    print(f"Val samples: {len(val_ds)}")
+    attach_runtime_channel_stats(cfg, channel_names, stats)
 
     num_workers = int(cfg["data"].get("num_workers", 0))
     train_sampler = None
@@ -230,6 +252,7 @@ def main() -> None:
             device,
             grad_clip=float(cfg["training"].get("grad_clip", 0.0)),
             amp=amp_enabled,
+            accumulation_steps=int(cfg["training"].get("accumulation_steps", 1)),
             **loss_kwargs(cfg),
             desc=f"train epoch {epoch}/{total_epochs}",
         )

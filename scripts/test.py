@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT))
 from src.stv.data import ChannelStats, NetCDFSequenceDataset, build_channel_names
 from src.stv.engine import evaluate
 from src.stv.model_factory import build_model
-from src.stv.utils import default_device, load_config
+from src.stv.utils import attach_runtime_channel_stats, default_device, load_config
 
 
 def load_checkpoint(path: str) -> dict:
@@ -33,6 +33,13 @@ def loss_kwargs(cfg: dict) -> dict:
         "weak_contribution_weight": float(training.get("weak_contribution_weight", 0.0)),
         "signed_odam_threshold": float(training.get("signed_odam_threshold", 0.5)),
         "weak_tendency_threshold": float(training.get("weak_tendency_threshold", 0.2)),
+        "amplitude_loss_weight": float(training.get("amplitude_loss_weight", 0.0)),
+        "amplitude_loss_threshold": float(training.get("amplitude_loss_threshold", 0.5)),
+        "weak_amplitude_suppression_weight": float(training.get("weak_amplitude_suppression_weight", 0.0)),
+        "weak_amplitude_threshold": float(training.get("weak_amplitude_threshold", 0.2)),
+        "cooling_gate_supervision_weight": float(training.get("cooling_gate_supervision_weight", 0.0)),
+        "cooling_gate_threshold": float(training.get("cooling_gate_threshold", 0.5)),
+        "cooling_warming_protection_weight": float(training.get("cooling_warming_protection_weight", 0.0)),
     }
 
 
@@ -49,6 +56,7 @@ def main() -> None:
         mean=np.asarray(ckpt["stats_mean"], dtype=np.float32),
         std=np.asarray(ckpt["stats_std"], dtype=np.float32),
     )
+    attach_runtime_channel_stats(cfg, channel_names, stats)
     test_ds = NetCDFSequenceDataset(cfg["data"], "test", channel_names, stats=stats)
     test_loader = DataLoader(
         test_ds,

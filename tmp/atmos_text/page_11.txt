@@ -1,0 +1,10 @@
+Q. Wang et al.
+Fig. 9. The prediction results of the AtmosOceanNet model for future 7-days SST ﬁelds in the TWP area. (a) the predicted SST ﬁeld. (b) the real SST ﬁeld. (c) the 
+MAE between the predicted and real SST ﬁeld.
+Fig. 10.  The ablation experiment results of the core components of AtmosOceanNet.
+Fig. 11. Multimodal fusion experimental results. (a) the correlation of SST and AT over time. We randomly selected SST and AT ﬁelds for four seasons, with a 
+three-month interval, and visualized them. (b-e) the changes in prediction performance when AT and WS elements are incorporated into the SST prediction task. 
+(c-e) show the curves of prediction performance changes for the next seven days. A consistent conclusion across all sea areas is that, as the prediction time increases, 
+the improvement in prediction performance brought by the fusion of multiple climate elements becomes more signiﬁcant.
+Pattern Recognition 179 (2026) 113566 
+11 

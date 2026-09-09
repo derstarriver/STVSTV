@@ -1,0 +1,101 @@
+Q. Wang et al.
+Table 1 
+The results of comparative experiments with other advanced methods in the APS area. Improve indicates the perfor-
+mance improvement ratio relative to the best benchmarks listed in the table.
+ Prediction(day) 1st 2nd 3rd 4th 5th 6th 7th  Average
+ AA-TransUNet[36]
+MAE
+ 0.2954  0.3554  0.4103  0.4544  0.4904  0.5299  0.5616  0.4425
+ PreDiﬀ[14]  0.2987  0.3542  0.3987  0.4323  0.4618  0.4904  0.5148  0.4216
+ EarthFormer[34]  0.1411  0.2359  0.3036  0.3484  0.3843  0.4142  0.4404  0.3240
+ ConvLSTM[37]  0.1493  0.2472  0.3096  0.3504  0.3842  0.4150  0.4439  0.3285
+ SimVP[38]  0.2075  0.2609  0.3049  0.3389  0.3665  0.3884  0.4046  0.3245
+ SmaAt-UNet[39]  0.1547  0.2367  0.2961  0.3366  0.3688  0.3938  0.4128  0.3142
+ Ours  0.1263  0.2044  0.2549  0.2834  0.3047  0.3226  0.3388  0.2622
+ Improve  18.36%  13.65%  13.91%  15.81%  17.38%  18.08%  17.93%  16.55%
+ AA-TransUNet[36]
+RMSE
+ 0.4082  0.4864  0.5574  0.6159  0.6648  0.7159  0.7583  0.6010
+ PreDiﬀ[14]  0.4529  0.5138  0.5673  0.6105  0.6494  0.6865  0.7190  0.5999
+ EarthFormer[34]  0.2391  0.3651  0.4517  0.5125  0.5614  0.6024  0.6385  0.4815
+ ConvLSTM[37]  0.2355  0.3635  0.4460  0.5027  0.5508  0.5954  0.6378  0.4760
+ SimVP[38]  0.3165  0.3878  0.4474  0.4950  0.5338  0.5645  0.5870  0.4760
+ SmaAt-UNet[39]  0.2441  0.3542  0.4321  0.4878  0.5324  0.5677  0.5958  0.4592
+ Ours  0.2157  0.3190  0.3840  0.4234  0.4527  0.4773  0.5001  0.3960
+ Improve  11.63%  9.94%  11.13%  13.20%  14.97%  15.92%  16.06%  13.76%
+Table 2 
+The results of comparative experiments with other advanced methods in the SCS area. Improve indicates the perfor-
+mance improvement ratio relative to the best benchmarks listed in the table.
+ Prediction(day) 1st 2nd 3rd 4th 5th 6th 7th  Average
+ AA-TransUNet[36]
+MAE
+ 0.4140  0.4804  0.5453  0.5996  0.6407  0.6878  0.7251  0.5847
+ PreDiﬀ[14]  0.2764  0.3352  0.3839  0.4207  0.4540  0.4860  0.5155  0.4102
+ CSACL[40] − − −  - − − −  0.3000
+ GSSA[41]  0.1802 −  0.2713 − − −  0.3720  0.3711
+ EarthFormer[34]  0.1520  0.2560  0.3316  0.3844  0.4268  0.4605  0.4923  0.3577
+ ConvLSTM[37]  0.1597  0.2704  0.3429  0.3889  0.4284  0.4624  0.4906  0.3633
+ SimVP[38]  0.2171  0.2774  0.3254  0.3648  0.3956  0.4185  0.4360  0.3478
+ SmaAt-UNet[39]  0.1570  0.2485  0.3124  0.3582  0.3916  0.4164  0.4376  0.3317
+ Ours  0.1341  0.2159  0.2690  0.2995  0.3207  0.3384  0.3546  0.2760
+ Improve  14.59%  13.12%  13.89%  16.39%  18.11%  18.73%  18.97%  16.79%
+ AA-TransUNet[36]
+RMSE
+ 0.5143  0.5937  0.6683  0.7302  0.7782  0.8311  0.8739  0.7128
+ PreDiﬀ[14]  0.3699  0.4384  0.4955  0.5397  0.5797  0.6176  0.6521  0.5275
+ CSACL[40] − − − − − − −  0.4900
+ GSSA[41]  0.2544 −  0.3802 − − −  0.5074  0.4845
+ EarthFormer[34]  0.2373  0.3639  0.4507  0.5146  0.5655  0.6071  0.6462  0.4836
+ ConvLSTM[37]  0.2292  0.3627  0.4482  0.5037  0.5514  0.5923  0.6271  0.4735
+ SimVP[38]  0.3017  0.3771  0.4357  0.4846  0.5236  0.5522  0.5740  0.4641
+ SmaAt-UNet[39]  0.2306  0.3420  0.4172  0.4730  0.5146  0.5453  0.5716  0.4420
+ Ours  0.2110  0.3089  0.3708  0.4079  0.4339  0.4562  0.4759  0.3807
+ Improve  8.50%  9.68%  11.12%  13.76%  15.68%  16.34%  16.74%  13.87%
+spatiotemporal sequence forecasting methods in recent years. All com-
+parative experiments are conducted on the same datasets and the same 
+platform. The observation days are uniformly set to 7 days, and the 
+prediction days are also uniformly set to 7 days. The comparison meth-
+ods include AA-TransUNet [36], PreDiﬀ [14], EarthFormer [34], Con-
+vLSTM [37], SimVP [38] and SmaAt-UNet [39]. In addition, the sea 
+area studied by CSACL [40] and GSSA [41] methods is SCS, and the 
+predicted days of SST ﬁelds are 7 days, so they are also compared with
+ours.
+The experimental results are shown in Tables 1–3. In the three dif-
+ferent sea areas, the SST ﬁeld prediction performance of our method is 
+the best, which fully demonstrates the strong generalization ability of 
+the AtmosOceanNet model. Compared to other state-of-the-art predic-
+tion methods, our average RMSE performance is improved by 13.76%, 
+13.87%, and 16.55% in APS, SCS, and TWP sea areas, respectively. This 
+is due to the fact that TS Conversion reduces the temporal ﬂuctuation of 
+the sequence by means of shift-subtraction, alleviating the error accu-
+mulation problem of long-term prediction. Additionally, the data of the 
+AT and WS ﬁelds at corresponding moments can provide extra supervi-
+sory information, which plays a role in error correction for the long-term 
+prediction of SST.
+The detailed analysis of the advantages of the proposed method com-
+pared to other state-of-the-art methods is as follows.
+The AA-TransUNet [36] method employs a Transformer at the con-
+nection position between the encoder and decoder of the UNet to 
+perform spatiotemporal feature extraction. However, the self-attention 
+mechanism of the Transformer compresses the spatial structure into a 
+one-dimensional vector, which may disrupt the spatial characteristics 
+of the input spatiotemporal data. Additionally, this method lacks the 
+ability to align and fuse multi-modal features. Therefore, as is shown in 
+Tables 1–3, the prediction performance of the AA-TransUNet method is 
+not as good as our method.
+The CSACL [40] method incorporates a space attention module into 
+ConvLSTM to alleviate the issue of ConvLSTM having only a single re-
+ceptive ﬁeld. The space attention module uses three convolutional ker-
+nels of diﬀerent sizes to obtain multi-scale features. However, our UNet 
+architecture can extract features at ﬁve levels of scales, enabling much 
+richer receptive ﬁelds. Therefore, our method has better prediction per-
+formance in Tables 2.
+The GSSA [41] method uses graph neural networks (GNN) to an-
+alyze spatial features and one-dimensional convolution to obtain tem-
+poral features. GNNs are eﬀective in capturing complex relationships 
+between nodes in graph-structured data, but for regular grid data 
+like the SST ﬁeld, their feature extraction capabilities may be infe-
+rior to those of CNNs. One-dimensional convolution is sensitive to 
+local temporal features but lacks the ability to capture long-term
+Pattern Recognition 179 (2026) 113566 
+8 

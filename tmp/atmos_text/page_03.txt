@@ -1,0 +1,126 @@
+Q. Wang et al.
+helps mitigate and adapt to the severe consequences these phenomena 
+may bring. The APS sea area spans from 19.875°S to 44.875°N in latitude 
+and from 100.125°E to 179.875°E in longitude.
+The SCS sea area is a semi-enclosed basin that connects the Paciﬁc 
+and Indian Oceans. Due to the inﬂuences of monsoons, tidal currents, 
+topography, and other factors, the climate in this region is highly com-
+plex, making the validation work for this area more representative [17]. 
+Additionally, the SCS is one of the key regions where typhoons form, and 
+SST is a critical factor aﬀecting the genesis and intensity of typhoons. By 
+monitoring SST, it is possible to predict the formation and development 
+of typhoons in advance, thereby facilitating disaster prevention and mit-
+igation eﬀorts. The SCS sea area spans from 5°N to 25°N in latitude and 
+from 105°E to 125°E in longitude.
+The TWP sea area is one of the areas in the world with complex 
+circulation systems, which signiﬁcantly impacts the global climatic sys-
+tems [18]. The SST variations in the TWP sea area have a substantial 
+inﬂuence on the Asian monsoon system. The strength and variations of 
+the monsoon system are directly linked to the climate of Southeast Asia 
+and South Asia. Studying SST in this region can help predict the inten-
+sity and distribution of the monsoon, thereby providing crucial support 
+for agricultural planning and water resource management. The TWP sea 
+area spans from 0.125°N to 19.875°N in latitude and from 130.125°E to 
+179.875°E in longitude.
+3.  Related work
+3.1.  SST prediction methods based on numerical model
+The numerical ocean modeling primarily relies on governing equa-
+tions and physical principles, enabling scientists to simulate and predict 
+ocean dynamics, thereby supporting both qualitative and quantitative 
+oceanic research [19].
+Shchepetkin et al. [20] developed a split-explicit hydrodynamic ker-
+nel for practical ocean models, addressing numerical issues in mode 
+splitting. It uses tailored ﬁlter functions to consistently time-average the 
+barotropic mode, ensuring exact tracer conservation. Liu et al. [21] de-
+veloped a global ocean forecasting system based on a primitive ocean 
+circulation model, initializing it via stepwise adjustment of temperature 
+and salinity from ocean analysis datasets. The system achieved short-
+term temperature forecasts with errors under 6°C but showed slight 
+warm biases. Yao et al. [22] coupled SWAN with FVCOM to reveal the 
+signiﬁcant inﬂuence of currents and water level changes on wave dis-
+tribution, and further improved SST simulation by incorporating four 
+wave-induced forcings into the sbPOM ocean model. However, these nu-
+merical models suﬀer from nonlinearity, high computational cost, low 
+reusability, and sensitivity to initial conditions.
+3.2.  SST prediction methods based on deep learning
+Recently, deep learning-based SST prediction has drawn widespread 
+research interest. The intrinsic core mechanisms inside these deep learn-
+ing methods can be classiﬁed into RNN, Attention and Multi-scales, as 
+well as GNNs.
+Recurrent Neural Network Strategies:
+Chen et al. [23] proposed a Spatiotemporal Vision Mamba RNN 
+(SVRNN) that enhances complex spatiotemporal pattern capture via a 
+bidirectional state-space mechanism while maintaining linear computa-
+tional complexity. Li et al. [24] proposed a hybrid framework that inte-
+grates Gaussian process-enhanced LSTM. It can capture both short-term 
+and long-term temporal variations and can model spatial dependencies 
+through a Gaussian process. Bilgili et al. [25] used SARIMA, LSTM, and 
+GRU models to forecast global monthly SST time series, supporting cli-
+mate change understanding and extreme event early warning.
+Attention and Multi-scale Strategies: Sun et al. [26] proposed 
+a CResU-Net that integrates coordinate attention, multi-level resid-
+ual blocks, and depthwise separable convolutions to more eﬀectively 
+capture the complex dynamic spatiotemporal correlations in high-
+resolution SST. Gao et al. [27] proposed a hybrid multiscale spatiotem-
+poral model for SST prediction that uses tropical instability wave (TIW) 
+activity to generate error correction maps (ECMs). By fusing multi-
+scale feature predictions with ECMs, it forecasts Eastern Tropical Pa-
+ciﬁc SST ﬁelds ﬁve days ahead. Bai et al. [28] proposed a multi-scale 
+spatiotemporal attention network named MUSTAN for SST prediction. 
+This method achieves multi-scale fusion through a progressive scale ex-
+pansion strategy and integrates spatiotemporal attention mechanisms.
+Graph Neural Networks Strategies: Yang et al. [29] constructed 
+the ﬁrst Ocean Knowledge Graph (OKG) to represent diverse marine 
+knowledge and achieved high-accuracy SST prediction through a graph 
+network. Dai et al. [30] proposed a Spatio-Temporal Graph Contrastive 
+Learning Network (STGLN) that mitigates data noise via feature-level 
+and topology-level augmentation and captures both local and global spa-
+tial dependencies in SST time series through a dual-branch, parameter-
+sharing architecture. Yang et al. [31] proposed a Hierarchical Graph 
+Recurrent Network (HiGRN) that learns dynamic, diverse local SST pat-
+terns via adaptive node embeddings and models inter-regional spatial 
+dependencies through hierarchical clustering and graph convolutional 
+networks. Yang et al. [32] conducted the ﬁrst systematic review of spa-
+tiotemporal data mining (STDM) research tailored for ocean science, 
+covering commonly used datasets, data quality enhancement methods, 
+and technical advances.
+However, most of the above methods rely solely on historical SST 
+data for forecasting. Given the complex coupling between atmospheric 
+and oceanic systems, integrating multimodal data from both domains 
+for SST prediction is highly meaningful. 
+4.  Methodology
+The overview of the AtmosOceanNet is shown in Fig. 2.
+4.1.  TS conversion module
+To make the spatial analysis model capable of analyzing temporal 
+features as well, a TS Conversion module based on the change map is 
+proposed. The change map is obtained by subtracting the SST ﬁelds of 
+adjacent days, which does not impose additional computational burden 
+on the model. A sequence of SST ﬁelds at diﬀerent times can be trans-
+formed into a sequence of change maps through a staggered subtraction 
+method, as shown in Fig. 3.
+By using this method, the dynamic temporal variation features are 
+transformed into the spatial energy distribution states within the change 
+map. The model can leverage its powerful 2D information processing ca-
+pabilities to capture these energy distribution features, which are equiv-
+alent to the temporal variation features of the original SST sequence.
+In the original SST ﬁeld, the values over land area are usually mean-
+ingless, so the traditional approach tends to set the land area values 
+uniformly to zero. Due to the SST values in the ocean area being usu-
+ally larger, the data distribution in the coastal area often exhibits fault 
+characteristics such as gradient descent/explosion. This is disruptive to 
+DL models that rely on data gradients to update neurons. Fortunately, 
+our change map perfectly addresses this issue. After the subtraction op-
+eration, the values of the land area automatically become zero. In the 
+ocean area, ﬂuctuations in the SST ﬁelds between two adjacent days are 
+small, resulting in small energy magnitudes in the change map, with 
+most regions ﬂuctuating around zero. This relieves the noticeable gra-
+dient diﬀerences in the coastal area.
+Compared to the original SST ﬁelds, each change map contains 
+sparse useful information. Therefore, the feature analysis and prediction 
+diﬃculty  of change maps are relatively smaller compared to the original 
+SST ﬁelds. The traditional training approach of inputting and predicting 
+SST ﬁelds can be replaced by directly inputting and predicting change 
+maps, as shown in the following equation.
+𝑚𝑎𝑝𝑐 [𝑡 + 1 ∶ 𝑡 + 𝑁𝑝𝑟𝑒𝑑 ] = 𝑚𝑜𝑑𝑒𝑙(𝑚𝑎𝑝𝑐 [𝑡 − 𝑁𝑜𝑏𝑠 ∶ 𝑡]), (1)
+Pattern Recognition 179 (2026) 113566 
+3 

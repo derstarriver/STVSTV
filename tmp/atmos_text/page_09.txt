@@ -1,0 +1,115 @@
+Q. Wang et al.
+Table 3 
+The results of comparative experiments with other advanced methods in TWP area. Improve indicates the performance 
+improvement ratio relative to the best benchmarks listed in the table.
+ Prediction(day) 1st 2nd 3rd 4th 5th 6th 7th  Average
+ AA-TransUNet[36]
+MAE
+ 0.2070  0.2511  0.2869  0.3145  0.3360  0.3624  0.3817  0.3057
+ PreDiﬀ[14]  0.1714  0.2314  0.2718  0.2963  0.3152  0.3342  0.3477  0.2811
+ EarthFormer[34]  0.1022  0.1667  0.2095  0.2345  0.2549  0.2711  0.2840  0.2176
+ ConvLSTM[37]  0.1052  0.1678  0.2044  0.2250  0.2411  0.2567  0.2702  0.2101
+ SimVP[38]  0.1295  0.1713  0.2010  0.2214  0.2388  0.2525  0.2619  0.2109
+ SmaAt-UNet[39]  0.1057  0.1642  0.2031  0.2267  0.2483  0.2632  0.2713  0.2118
+ Ours  0.0906  0.1414  0.1719  0.1872  0.1984  0.2077  0.2167  0.1734
+ Improve  14.29%  13.89%  15.36%  17.42%  20.10%  21.09%  20.13%  18.13%
+ AA-TransUNet[36]
+RMSE
+ 0.2573  0.3147  0.3587  0.3929  0.4201  0.4516  0.4747  0.3814
+ PreDiﬀ[14]  0.2205  0.2952  0.3448  0.3751  0.3985  0.4219  0.4385  0.3563
+ EarthFormer[34]  0.1513  0.2283  0.2767  0.3077  0.3332  0.3532  0.3694  0.2885
+ ConvLSTM[37]  0.1467  0.2210  0.2646  0.2892  0.3083  0.3268  0.3425  0.2713
+ SimVP[38]  0.1729  0.2268  0.2635  0.2897  0.3123  0.3297  0.3416  0.2767
+ SmaAt-UNet[39]  0.1481  0.2184  0.2649  0.2944  0.3213  0.3401  0.3505  0.2768
+ Ours  0.1343  0.1927  0.2276  0.2468  0.2605  0.2721  0.2832  0.2310
+ Improve  9.32%  11.77%  14.08%  16.17%  18.92%  19.99%  19.20%  16.55%
+temporal dependencies. Our method utilizes UNet for excellent multi-
+scale spatial feature analysis. Our TS Conversion module is also highly 
+sensitive to local changes in the temporal dimension. Therefore, the 
+predictive performance of the GSSA method is inferior to ours in
+Table 2.
+The PreDiﬀ [14] method consists of a VAE and a Noise Pre-
+dictor. The VAE’s AutoEncoder is responsible for compressing the 
+input spatiotemporal sequence into the latent space, which helps
+ﬁlter out redundant information and reduces the computational com-
+plexity. The Noise Predictor predicts the spatiotemporal sequence for 
+future days from a probabilistic distribution perspective. The PreD-
+iﬀ method is eﬀective at capturing uncertain information in the SST 
+ﬁeld, but it is less adept at predicting deterministic information. The 
+AtmosOceanNet model, with its UNet backbone and DM branch, pos-
+sesses the capability to predict both deterministic and uncertain infor-
+mation. Therefore, our method oﬀers better prediction performance in
+Tables 1–3.
+The EarthFormer [34] method views the spatiotemporal sequence 
+as a cuboid and divides this cuboid into small cuboid blocks. Each 
+small cuboid block uses Transformers to extract features, and dif-
+ferent cuboid blocks use a global vector to complete information
+exchange. However, when computing self-attention for each cuboid, the 
+spatial dimension of the cuboid is ﬂattened into a one-dimensional vec-
+tor to compute 𝑞, 𝑘, and 𝑣. Then, a linear layer is used to restore these 
+one-dimensional feature vectors back to the three-dimensional form. 
+This approach of ﬂattening the spatial dimension can destroy the spatial 
+features of the input data, and simple linear layers may not be suﬃcient  
+to recover these features. Our CSA module retains the spatial dimensions 
+of the feature maps when computing 𝑞, 𝑘, and 𝑣. This preserves the spa-
+tial information better and contributes to the superior performance of 
+our prediction model, as is presented in Tables 1–3.
+The ConvLSTM [9,37] integrates CNN and LSTM, enabling simul-
+taneous processing of temporal and spatial features to some extent. 
+However, its spatial feature modeling capability remains limited, par-
+ticularly in capturing multi-scale spatial relationships. Fortunately, our 
+UNet backbone eﬀectively captures multi-scale features of spatial ﬁelds. 
+ConvLSTM’s temporal analysis primarily relies on its RNN architecture, 
+whose recurrent prediction structure tends to accumulate errors during 
+long-term SST ﬁeld forecasting. In contrast, our UNet backbone con-
+verts the temporal dimension into ﬁxed-ordered channel dimensions, 
+outputting all timesteps of SST ﬁelds at once. This avoids the error ac-
+cumulation inherent in stepwise prediction while enhancing computa-
+tional eﬃciency.  Therefore, in Tables 1–3, the prediction performance 
+of the ConvLSTM method is inferior to that of our AtmosOceanNet
+model.
+The SimVP [38] method employs a fully CNN structure to perform 
+spatiotemporal prediction tasks, without any RNN or Transformer struc-
+tures. This makes the model lightweight and eﬀective across various 
+spatiotemporal prediction tasks. However, SimVP lacks inherent capa-
+bility for multimodal feature alignment and fusion. Consequently, our 
+AtmosOceanNet model achieves superior prediction performance, as ev-
+idenced in Tables 1–3.
+The SmaAt-UNet [39] method employs a UNet backbone and incor-
+porates the CBAM at each layer to enhance the model’s spatiotempo-
+ral analysis capabilities. These architectural features closely resemble 
+those of our UNet backbone, enabling SmaAt-UNet to outperform other 
+comparative approaches. However, SmaAt-UNet lacks mechanisms for 
+aligning and fusing multimodal features. Furthermore, to reduce compu-
+tational costs, its UNet backbone utilizes depthwise separable convolu-
+tions, which compromise the model’s nonlinear representation capabili-
+ties. Consequently, our proposed AtmosOceanNet demonstrates superior 
+performance in Tables 1-3.
+Visual comparisons between the predicted SST ﬁelds and the real 
+SST ﬁelds allow readers to intuitively appreciate the excellent predic-
+tive capabilities of the AtmosOceanNet model. Speciﬁcally, Figs. 7–9 
+present the compared maps of the predicted SST ﬁelds and actual SST 
+ﬁelds in the APS, SCS, and TWP areas. The predicted SST ﬁelds closely 
+resemble the real SST ﬁelds. This suggests that the AtmosOceanNet has 
+successfully captured the dynamic changes in SST ﬁelds.
+5.2.  Ablation experiments of core components
+The core architecture of AtmosOceanNet consists of four key compo-
+nents: TS Conversion, UNet backbone, DM, and CSAF. To systematically 
+evaluate the contribution of each component to the overall performance, 
+this paper designs and conducts a comprehensive set of ablation exper-
+iments.
+As shown in Fig. 10, the complete model, with all components work-
+ing together, consistently achieves the lowest prediction errors across 
+the 1-7 day forecast, signiﬁcantly outperforming other variants. Com-
+pared to the backbone, the complete model improves the average per-
+formance by approximately 18%.
+A further analysis of each module’s marginal contributions reveals 
+that the TS Conversion, DM, and CSAF modules provide performance 
+gains of approximately 5%, 3%, and 11%, respectively. Speciﬁcally, 
+the TS Conversion module eﬀectively enhances the ability to model
+temporal dynamics by mapping time-series features to spatial repre-
+sentations. The DM branch improves prediction robustness by captur-
+ing the global uncertainty and spatiotemporal structure from a prob-
+abilistic perspective. The CSAF module contributes most signiﬁcantly:
+Pattern Recognition 179 (2026) 113566 
+9 

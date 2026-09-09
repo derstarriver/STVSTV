@@ -1,0 +1,116 @@
+Q. Wang et al.
+Compared to DM, the UNet backbone exhibits improved average per-
+formance by 25.57%, 16.75% and 25.90% in the APS, SCS, and TWP 
+sea areas, respectively. The performance of our UNet backbone is sig-
+niﬁcantly superior to that of DM. DM possesses a capability to analyze 
+uncertainty information within the climate system, to some extent. How-
+ever, deterministic components often dominate within SST ﬁelds. Thus, 
+deterministic models (like the UNet backbone) frequently outperform 
+DM.
+When the UNet backbone introduces the latent space information of 
+DM, the prediction error is further reduced. This indicates that the DM 
+branch successfully captures the limited uncertainty components within 
+the SST ﬁeld. Then the DM branch will be able to provide the backbone 
+model with possible future probability distribution states of SST ﬁelds.
+Fig. B.14 presents the reliability statistics of the DM. It compares the 
+observed SST against the predicted SST across diﬀerent forecast inter-
+vals. An ideally calibrated model would align with the dashed diagonal 
+line in Fig. B.14(a). The results indicate that DM achieves favorable cal-
+ibration performance, demonstrating its capability to accurately model 
+the probability distribution of SST ﬁelds.
+Fig. B.14(b) quantiﬁes the absolute bias between observed and pre-
+dicted SST values within each forecast interval. The UNet+DM model 
+consistently exhibits lower calibration errors across all ranges, particu-
+larly in the critical high-SST zone (>20°C), a range of signiﬁcant im-
+portance for climate applications. This conﬁrms that incorporating the 
+diﬀusion branch enhances the reliability of predicted SST ﬁelds. 
+Appendix C.  CSAF Module Ablation Experiment
+C.1.  Comparison of diﬀerent fusion methods
+This experiment is conducted to validate the eﬀectiveness of the 
+CSAF module. Table C.7 presents the ablation results of the CSAF mod-
+ule. UNet serves as the backbone of all comparative models. Channel 
+Fusion and Cross Attention methods serve as baselines to verify the ef-
+ﬁcacy of the CSAF module. UNet represents the backbone, which can 
+only process single modal features. Channel Fusion refers to the con-
+ventional approach that concatenates features from diﬀerent modalities 
+along the channel dimension and fuses them through convolutional lay-
+ers. Cross Attention is a traditional method that uses dot products to 
+calculate global similarity [12]. CSAF-MSE, CSAF-SSIM, CSAF-Cosine 
+respectively denote CSAF modules carrying MSE, SSIM, and Cosine sim-
+ilarity operators.
+The results across the three oceanic regions consistently show 
+that the CSAF module achieves the best prediction performance,
+improving by about 15% over the backbone and by about 7% over Cross
+Attention.
+The UNet backbone performs the worst because it lacks the capabil-
+ity for multimodal alignment and fusion. Conventional Channel Fusion 
+provides a basic level of multimodal feature integration. But it’s simple 
+channel-wise concatenation strategy cannot achieve ﬁne-grained spa-
+tiotemporal alignment. Cross Attention further oﬀers a capability for 
+multimodal spatiotemporal alignment. Nevertheless, it ﬂattens 2D spa-
+tial features into 1D vectors, thereby losing local spatial correlations, 
+and incurs high computational cost (Section 5.4). When the CSAF mod-
+ule is employed to fuse multimodal information, prediction performance 
+reaches the optimal level. This demonstrates that CSAF can automati-
+cally identify and extract useful information from diﬀerent modalities 
+through its similarity operator, enabling ﬁne-grained feature alignment 
+and fusion.
+The performance diﬀerences among CSAF variants equipped with 
+diﬀerent similarity operators are not obvious (±0.5%). This demon-
+strates that the explicit spatial similarity alignment architecture of CSAF 
+is highly robust and does not suﬀer abrupt performance degradation 
+when the similarity operator is changed. Moreover, the optimal similar-
+ity operator may vary slightly across diﬀerent oceanic regions, enabling 
+researchers to ﬂexibly select the best-suited one based on their speciﬁc 
+application scenarios. 
+C.2.  Demonstration of CSAF’s robustness performance
+In this experiment, we systematically evaluate the robustness and 
+eﬀectiveness of the CSAF for multimodal input. It is achieved by intro-
+ducing additive noise to both AT and WS modalities.
+As demonstrated in Table C.8, the RMSE exhibits a gradual increase 
+as signal-to-noise ratios (SNR) decreases from 20 dB to 0 dB (i.e., with 
+escalating noise intensity). When SNR remains at or above 0 dB, the 
+CSAF consistently yields lower RMSE values than the SST-only baseline. 
+This indicates that the CSAF module eﬀectively suppresses noise through 
+its cross-modal attention mechanism, and reserves informative features 
+from both AT and WS modalities, thereby maintaining the advantages of 
+multimodal fusion. Notably, even under severe noise conditions at 0 dB 
+SNR, the RMSE in the APS area remains 2.7% lower than the SST-only 
+approach, underscoring CSAF’s noise resistance.
+Therefore, CSAF has indeed learned the underlying interaction 
+mechanisms between SST and AT, WS. Moreover, these underlying 
+air-sea interaction laws possess strong robustness. Within a reason-
+able range of noise, CSAF can robustly extract eﬀective cross-modal
+features. 
+Table C.7 
+The results of CSAF ablation experiments.
+ Area  Prediction(day) 1st 2nd 3rd 4th 5th 6th 7th  Average
+APS
+ UNet backnone
+RMSE
+ 0.2323  0.3515  0.4326  0.4903  0.5347  0.5719  0.6062  0.4599
+ Channel Fusion  0.2292  0.3410  0.4129  0.4607  0.4965  0.5257  0.5517  0.4311
+ Cross Attention  0.2235  0.3341  0.4045  0.4492  0.4835  0.5135  0.5407  0.4213
+ CSAF-MSE  0.2157  0.3190  0.3840  0.4234  0.4527  0.4773  0.5001  0.3960
+ CSAF-SSIM  0.2149  0.3196  0.3838  0.4227  0.4510  0.4751  0.4971  0.3949
+ CSAF-Cosine  0.2148  0.3181  0.3831  0.4222  0.4505  0.4744  0.4965  0.3942
+SCS
+ UNet backnone
+RMSE
+ 0.2341  0.3509  0.4283  0.4844  0.5293  0.5636  0.5949  0.4551
+ Channel Fusion  0.2294  0.3349  0.4001  0.4448  0.4799  0.5081  0.5315  0.4184
+ Cross Attention  0.2176  0.3221  0.3888  0.4310  0.4637  0.4927  0.5161  0.4046
+ CSAF-MSE  0.2110  0.3089  0.3708  0.4079  0.4339  0.4562  0.4759  0.3807
+ CSAF-SSIM  0.2096  0.3078  0.3684  0.4053  0.4304  0.4527  0.4729  0.3781
+ CSAF-Cosine  0.2102  0.3079  0.3697  0.4067  0.4322  0.4549  0.4753  0.3795
+TWP
+ UNet backnone
+RMSE
+ 0.1494  0.2189  0.2608  0.2903  0.3128  0.3295  0.3448  0.2724
+ Channel Fusion  0.1443  0.2093  0.2453  0.2676  0.2851  0.2992  0.3111  0.2517
+ Cross Attention  0.1414  0.2075  0.2471  0.2700  0.2862  0.3018  0.3153  0.2528
+ CSAF-MSE  0.1343  0.1927  0.2276  0.2468  0.2605  0.2721  0.2832  0.2310
+ CSAF-SSIM  0.1331  0.1930  0.2270  0.2466  0.2601  0.2726  0.2835  0.2308
+ CSAF-Cosine  0.1336  0.1919  0.2272  0.2463  0.2597  0.2723  0.2832  0.2306
+Pattern Recognition 179 (2026) 113566 
+15 

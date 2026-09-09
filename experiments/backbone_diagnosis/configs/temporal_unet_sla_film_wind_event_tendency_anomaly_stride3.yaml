@@ -1,0 +1,92 @@
+seed: 42
+output_dir: outputs/backbone_diagnosis/temporal_unet_sla_film_wind_event_tendency_anomaly_stride3
+
+data:
+  sst_path: /home/gmm/zjj/gxy/DATA/SST_cropped_celsius.nc
+  wind_path: /home/gmm/zjj/gxy/DATA/Wind_cropped.nc
+  sla_path: /home/gmm/zjj/gxy/DATA/SLA_cropped.nc
+  heat_path: null
+  ocean_mask_path: outputs/stvformer_dynamics/masks/sst_ocean_mask.nc
+  ocean_mask_var: ocean_mask
+
+  use_sst_anomaly: true
+  climatology_path: outputs/backbone_diagnosis/climatology/sst_daily_climatology.nc
+  climatology_var: sst_climatology
+  climatology_smooth_window: 31
+
+  variables:
+    sst: sst
+    u10: u10
+    v10: v10
+    sla: sla
+    ssr: ssr
+    str: str
+    slhf: slhf
+    sshf: sshf
+
+  input_len: 30
+  pred_len: 7
+  train_start: "2001-01-31"
+  train_end: "2018-12-31"
+  val_start: "2019-01-01"
+  val_end: "2021-12-31"
+  test_start: "2022-01-01"
+  test_end: "2025-12-24"
+  train_stride: 3
+  val_stride: 1
+  test_stride: 1
+  stats_max_samples: 512
+  stats_cache: true
+  preload: true
+  num_workers: 2
+
+model:
+  backbone_type: temporal_unet
+  input_channels: [sst, u10, v10, sla]
+  use_dynamics: true
+  use_heat_budget: false
+  prediction_mode: signed_gated_residual
+  signed_gated_residual:
+    gate_init_bias: -2.0
+    dyn_delta_scale: 0.5
+  wind_event:
+    enabled: true
+    hidden_dim: 24
+    dropout: 0.1
+    gate_init_bias: -2.5
+    delta_scale: 0.5
+  unet:
+    base_dim: 24
+    dropout: 0.1
+    temporal_modes: [mean_last, convgru, convgru]
+    state_channels: [sst]
+    sla_modulation:
+      enabled: true
+      channel: sla
+      base_dim: 24
+      init_scale: 0.1
+  heat_channels: [ssr, str, slhf, sshf]
+  heat_qnet_signs:
+    ssr: 1.0
+    str: 1.0
+    slhf: 1.0
+    sshf: 1.0
+
+training:
+  batch_size: 2
+  accumulation_steps: 2
+  epochs: 30
+  resume: null
+  early_stopping_patience: 5
+  lr: 0.0002
+  weight_decay: 0.01
+  grad_clip: 1.0
+  amp: true
+  loss_mae_weight: 0.2
+  tendency_loss_weight: 0.3
+  tendency_loss_threshold: 0.5
+  gradient_loss_weight: 0.0
+  save_every: 5
+
+capacity_probe:
+  monitor: val_loss

@@ -1,0 +1,55 @@
+Q. Wang et al.
+Fig. E.15. The RMSE performance over longer predicting time ranges. The observation time is uniformly set to 7 days. The prediction time lengths are set to 7, 14, 
+21, 28, and 35 days, respectively. As the number of prediction days output by the model at one time increases, the prediction error slowly grows.
+Fig. E.16. Comparison of long-term prediction between Autoregressive model and End-to-End model.
+The experimental results are presented in Fig. E.15. As the forecast 
+time increases, the prediction diﬃculty  of the SST ﬁeld also rises, with 
+the RMSE showing a gradual upward trend across the three oceanic 
+regions. Notably, the growth rate of RMSE for AtmosOceanNet slows 
+over time, and this behavior remains consistent under diﬀerent pre-
+diction conditions. This phenomenon can be attributed to the end-to-
+end prediction architecture. Fig. E.16 provides further support for this
+conclusion.
+To investigate the inﬂuence of autoregressive and end-to-end predic-
+tion approaches on the variation of RMSE, a comparative experiment is 
+designed in this study. As shown in Fig. E.16, the autoregressive model, 
+built on a UNet backbone, predicts the SST ﬁeld for a single day and 
+then extends the forecast to 35 days via autoregressive recursion. In 
+contrast, the end-to-end model directly outputs the predicted SST ﬁelds 
+for the entire 35-day period at once. The results indicate that the error 
+growth rate of the autoregressive model accelerates over time, following 
+a pattern resembling a linear or exponential trend. This is primarily due 
+to the gradual accumulation and propagation of errors during recursive 
+prediction. In comparison, the end-to-end model is optimized during 
+training for multi-step forecasting objectives, thereby signiﬁcantly miti-
+gating error accumulation. Consequently, the error growth in long-term 
+forecasts becomes more gradual, approximating a logarithmic pattern. 
+References
+[1] X. Dong, R.-H. Zhang, J. Hu, C. Gao, M. Chen, Thermodynamic processes prolong 
+triple La Niña events in a hybrid coupled ocean-atmosphere model, Clim. Dyn. 63 
+(2) (2025) 92.
+[2] Y. Gao, X. Guo, J. Lu, T. Woolings, D. Chen, X. Guo, W. Kou, S. Zhang, L.R. Leung, R. 
+Schiemann, et al., Enhanced simulation of atmospheric blocking in a high-resolution 
+earth system model: projected changes and implications for extreme weather events, 
+J. Geophys. Res. Atmos. 130 (3) (2025) e2024JD042045.
+[3] E. Avolio, G. Castorina, R.C. Torcasio, S. Federico, A multi hazard extreme weather 
+event in Southern Italy: assessment and sensitivity tests of the WRF model, Atmos. 
+Res. 315 (2025) 107827.
+[4] W.A. Müller, B. Früh, P. Korn, R. Potthast, J. Baehr, J.-M. Bettems, G. Bölöni, S. 
+Brienen, K. Fröhlich, J. Helmert, et al., ICON: Toward vertically integrated model 
+conﬁgurations for numerical weather prediction, climate predictions, and projec-
+tions, Bull. Am. Meteorol. Soc. 106 (6) (2025) E1017–E1031.
+[5] R. Hao, Y. Zhao, S. Zhang, X. Deng, Deep learning for ocean forecasting: a com-
+prehensive review of methods, applications, and datasets, IEEE Trans. Cybern. 55 
+(2025) 2879–2898.
+[6] Y. Meng, F. Gao, E. Rigall, R. Dong, J. Dong, Q. Du, Physical knowledge-enhanced 
+deep neural network for sea surface temperature prediction, IEEE Trans. Geosci. 
+Remote Sens. 61 (2023) 1–13.
+[7] J. Qi, B. Xie, D. Li, J. Chi, B. Yin, G. Sun, Estimating thermohaline structures in 
+the tropical Indian Ocean from surface parameters using an improved CNN model, 
+Front. Mar. Sci. 10 (2023) 1–16.
+[8] C. Xu, X. Yan, Y. Tang, Seasonal prediction of North Atlantic sea surface temperature 
+anomalies using the LSTM machine learning method, Environ. Res. Lett. 19 (12) 
+(2024) 1–10.
+Pattern Recognition 179 (2026) 113566 
+17 

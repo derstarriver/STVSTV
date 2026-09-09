@@ -1,0 +1,68 @@
+seed: 42
+output_dir: outputs/stvformer_residual_sst_only_plain_loss
+
+data:
+  sst_path: /home/gmm/zjj/gxy/DATA/SST_cropped_celsius.nc
+  wind_path: /home/gmm/zjj/gxy/DATA/Wind_cropped.nc
+  sla_path: /home/gmm/zjj/gxy/DATA/SLA_cropped.nc
+  heat_path: null
+  ocean_mask_path: outputs/stvformer_dynamics/masks/sst_ocean_mask.nc
+  ocean_mask_var: ocean_mask
+
+  variables:
+    sst: sst
+    u10: u10
+    v10: v10
+    sla: sla
+    ssr: ssr
+    str: str
+    slhf: slhf
+    sshf: sshf
+
+  input_len: 30
+  pred_len: 7
+  train_start: "2001-01-31"
+  train_end: "2018-12-31"
+  val_start: "2019-01-01"
+  val_end: "2021-12-31"
+  test_start: "2022-01-01"
+  test_end: "2025-12-24"
+  stats_max_samples: 512
+  stats_cache: true
+  preload: true
+  num_workers: 2
+
+model:
+  input_channels: [sst]
+  use_dynamics: false
+  use_heat_budget: false
+  prediction_mode: residual
+  residual_source: sst
+  heat_channels: [ssr, str, slhf, sshf]
+  heat_qnet_signs:
+    ssr: 1.0
+    str: 1.0
+    slhf: 1.0
+    sshf: 1.0
+  embed_dim: 128
+  patch_size: 8
+  depth: 4
+  num_heads: 4
+  mlp_ratio: 4
+  dropout: 0.1
+  saliency_topk: 16
+
+training:
+  batch_size: 3
+  epochs: 30
+  resume: null
+  early_stopping_patience: 10
+  lr: 0.0002
+  weight_decay: 0.01
+  grad_clip: 1.0
+  amp: true
+  loss_mae_weight: 0.2
+  tendency_loss_weight: 0.0
+  tendency_loss_threshold: 0.5
+  gradient_loss_weight: 0.0
+  save_every: 5

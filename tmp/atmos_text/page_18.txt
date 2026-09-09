@@ -1,0 +1,103 @@
+Q. Wang et al.
+[9] X. Shi, Z. Chen, H. Wang, D.-Y. Yeung, W.-K. Wong, W.-c. Woo, Convolutional LSTM 
+network: a machine learning approach for precipitation nowcasting, Adv. Neural Inf. 
+Process. Syst. 28 (2015) 1–9.
+[10] F.M. Shiri, T. Perumal, N. Mustapha, R. Mohamed, A comprehensive overview and 
+comparative analysis on deep learning models: CNN, RNN, LSTM, GRU, (2023) 1–61. 
+arXiv preprint arXiv:2305.17473
+[11] O. Ronneberger, P. Fischer, T. Brox, U-Net: convolutional networks 
+for biomedical image segmentation, in: Medical Image Computing and 
+Computer-assisted Intervention–MICCAI 2015: 18th International Confer-
+ence, Munich, Germany, October 5–9, 2015, Proceedings, Part III 18, 2015,
+pp. 234–241.
+[12] C.-F.R. Chen, Q. Fan, R. Panda, CrossVit: cross-attention multi-scale vision trans-
+former for image classiﬁcation, in: Proceedings of the IEEE/CVF International Con-
+ference on Computer Vision, 2021, pp. 357–366.
+[13] D.V. Alexandrov, I.A. Bashkirtseva, M. Cruciﬁx, L.B. Ryashko, Nonlinear climate 
+dynamics: from deterministic behaviour to stochastic excitability and chaos, Phys. 
+Rep. 902 (2021) 1–60.
+[14] Z. Gao, X. Shi, B. Han, H. Wang, X. Jin, D. Maddix, Y. Zhu, M. Li, Y.B. Wang, PRED-
+IFF: precipitation nowcasting with latent diﬀusion models, Adv. Neural Inf. Process. 
+Syst. 36 (2024) 1–36.
+[15] E.U. Copernicus, Copernicus-Marine environment monitoring service, URL 
+https://marine. copernicus. eu (2020) 1–1.
+[16] L. Wang, X. Chen, Y. Zhao, T. Zhou, L. Chen, M. Sun, Enhanced trans-seasonal 
+ENSO impact on east Asian-Western Paciﬁc climate in warmer future: an emer-
+gent constraint from multi-large ensembles, Geophys. Res. Lett. 52 (18) (2025) 
+e2025GL116648.
+[17] P. Yang, H.S. Fok, Regional sea level budget and its response to multi-timescale 
+climate modes in the South China Sea, Sci. China Earth Sci. 68 (9) (2025)
+2938–2948.
+[18] W. Xu, W. Chen, S. Chen, Recent strengthening of the Western Paciﬁc hadley cir-
+culation driven by tropical inter-basin sea surface temperature gradients, Geophys. 
+Res. Lett. 52 (24) (2025) e2025GL119527.
+[19] M. Sonnewald, R. Lguensat, D.C. Jones, P.D. Dueben, J. Brajard, V. Balaji, Bridging 
+observations, theory and numerical simulation of the ocean using machine learning, 
+Environ. Res. Lett. 16 (7) (2021) 1–28.
+[20] A.F. Shchepetkin, J.C. McWilliams, The regional oceanic modeling system (ROMS): 
+a split-explicit, free-surface, topography-following-coordinate oceanic model, Ocean 
+Modell. 9 (4) (2005) 347–404.
+[21] H. Liu, P. Lin, W. Zheng, Y. Luan, J. Ma, M. Ding, H. Mo, L. Wan, T. Ling, A 
+global eddy-resolving ocean forecast system in China–LICOM forecast system (LFS), 
+J. Oper. Oceanogr. 16 (1) (2023) 15–27.
+[22] R. Yao, W. Shao, Y. Hu, H. Xu, Q. Zou, Numeric modeling of sea surface wave using 
+wavewatch-iii and swan during tropical cyclones: an overview, J. Mar. Sci. Eng. 13 
+(8) (2025) 1450.
+[23] H. Chen, Y. Chen, Z. Zhang, SVRNN: A spatiotemporal prediction model for sea 
+surface temperature prediction in the Taiwan strait, IEEE Geosci. Remote Sens. Lett. 
+22 (2025) 1–5.
+[24] Z. Li, Q. Zhu, D. Zhang, H. Wu, Y. Peng, Sea surface temperature prediction enhanced 
+by exploring spatiotemporal correlation based on LSTM and Gaussian process, Sen-
+sors 25 (5) (2025) 1373.
+[25] M. Bilgili, E. Pinar, T. Durhasan, Global monthly sea surface temperature forecast-
+ing using the SARIMA, LSTM, and GRU models, Earth Sci. Inform. 18 (1) (2025)
+10.
+[26] Z. Sun, Y. Wang, A coordination attention residual U-Net model for enhanced 
+short and mid-term sea surface temperature prediction, Environ. Modell. Softw. 183 
+(2025) 106251.
+[27] G. Gao, B. Yao, Z. Li, D. Duan, X. Zhang, Forecasting of sea surface temperature in 
+eastern tropical paciﬁc by a hybrid multi-scale spatial-temporal model combining 
+error correction map, IEEE Trans. Geosci. Remote Sens. 62 (2024) 1–22.
+[28] Z. Baia, Z. Sunb, B. Fana, A.-A. Liud, Z. Weia, B. Yina, Multi-scale spatio-temporal 
+attention network for sea surface temperature prediction, IEEE J. Sel. Top. Appl. 
+Earth Obs. Remote Sens. 18 (2025) 5866–5877.
+[29] H. Yang, J. Wang, J. Cao, W. Li, J. Zheng, Y. Li, C. Miao, J. Guan, S. Zhou, P.S. 
+Yu, OKG-LLM: Aligning ocean knowledge graph with observation data via LLMs for 
+global sea surface temperature prediction, (2025). arXiv preprint arXiv:2508.00933
+[30] W. Dai, X. He, X. Geng, S. Zhang, Z. Gao, Sea surface temperature prediction based 
+on spatio-temporal graph contrastive learning network, IEEE J. Sel. Top. Appl. Earth 
+Obs. Remote Sens. 18 (2025) 14228–14239.
+[31] H. Yang, W. Li, S. Hou, J. Guan, S. Zhou, HiGRN: a hierarchical graph recurrent net-
+work for global sea surface temperature prediction, ACM Trans. Intell. Syst. Technol. 
+14 (4) (2023) 1–19.
+[32] H. Yang, J. Cao, W. Li, S. Wang, H. Li, J. Guan, S. Zhou, Spatial-temporal data min-
+ing for ocean science: data, methodologies and opportunities, ACM Trans. Knowl. 
+Discov. Data 19 (7) (2025) 1–47.
+[33] L. Pinheiro Cinelli, M. Araújo Marins, E.A. Barros da Silva, S. Lima Netto, Variational 
+autoencoder, in: Variational Methods for Machine Learning with Applications to 
+Deep Networks, Springer, 2021, pp. 111–149.
+[34] Z. Gao, X. Shi, H. Wang, Y. Zhu, Y.B. Wang, M. Li, D.-Y. Yeung, EarthFormer: explor-
+ing space-time transformers for earth system forecasting, Adv. Neural Inf. Process 
+Syst. 35 (2022) 25390–25403.
+[35] D. Yu, X. Li, Y. Ye, B. Zhang, C. Luo, K. Dai, R. Wang, X. Chen, DiﬀCast: a uniﬁed 
+framework via residual diﬀusion for precipitation nowcasting, in: Proceedings of 
+the IEEE/CVF Conference on Computer Vision and Pattern Recognition, 2024, pp. 
+27758–27767.
+[36] Y. Yang, S. Mehrkanoon, Aa-Transunet: attention augmented transunet for now-
+casting tasks, in: 2022 International Joint Conference on Neural Networks (IJCNN), 
+IEEE, 2022, pp. 1–8.
+[37] J. Su, W. Byeon, J. Kossaiﬁ, F. Huang, J. Kautz, A. Anandkumar, Convolutional 
+tensor-train LSTM for spatio-temporal learning, Adv. Neural Inf. Process. Syst. 33 
+(2020) 13714–13726.
+[38] Z. Gao, C. Tan, L. Wu, S.Z. Li, Simvp: simpler yet better video prediction, in: Pro-
+ceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition, 
+2022, pp. 3170–3180.
+[39] K. Trebing, T. Stanczyk, S. Mehrkanoon, SmaAt-UNet: precipitation nowcasting us-
+ing a small attention-UNet architecture, Pattern Recognit. Lett. 145 (2021) 178–186.
+[40] Z. Zhang, A. Tan, L. Lin, J. Wang, S. Gao, H. Zhao, CSACL: a channel spatial attention 
+convolutional LSTM model for short-term sea surface temperature prediction, IEEE 
+Geosci. Remote Sens. Lett. 21 (2023) 1–5.
+[41] L. Xiao, S. Li, B. Chen, GSSA: a network for short to medium-term regional sea 
+surface temperature prediction, IEEE Geosci. Remote Sens. Lett. 21 (2024) 1–5.
+Pattern Recognition 179 (2026) 113566 
+18 

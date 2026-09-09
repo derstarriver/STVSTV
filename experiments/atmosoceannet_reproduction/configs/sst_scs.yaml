@@ -1,0 +1,36 @@
+seed: 42
+
+data:
+  region: SCS
+  region_dir: /home/gmm/zjj/gxy/DATA/OISST_REGIONS/SCS
+  file_pattern: "oisst_scs_*.nc"
+  sst_var: sst
+  mask_var: ocean_mask
+
+  # Keep the SST-only baseline on the same period as the first ERA5 dataset.
+  data_start: "1993-01-01"
+  data_end: "2019-12-31"
+
+  # Eight absolute SST frames produce seven historical SST changes.
+  history_frames: 8
+  pred_len: 7
+  invalid_fill_value: 0.0
+  cache_size: 2
+
+  expected_height: 80
+  expected_width: 80
+
+  # Chronological splits; no sample is allowed to cross a split boundary.
+  splits:
+    train:
+      start: "1993-01-01"
+      end: "2014-12-31"
+      stride: 3
+    val:
+      start: "2015-01-01"
+      end: "2016-12-31"
+      stride: 1
+    test:
+      start: "2017-01-01"
+      end: "2019-12-31"
+      stride: 1

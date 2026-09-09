@@ -1,0 +1,59 @@
+Q. Wang et al.
+Fig. A.13. The model convergence curves of the test set.
+larger oscillations compared to the Change Map. In contrast, the curve 
+for the Change Map is stably under the curve for the Original Map. This 
+suggests that the Change Map eﬀectively removes interfering informa-
+tion from the original SST maps, thereby enhancing the robustness of 
+the prediction model. By converting the temporal dynamics into spa-
+tially explicit energy distribution states, the Change Map makes feature 
+extraction easier for the prediction model. In practical deployments, the 
+TS Conversion method can reduce the complexity of the model, achiev-
+ing similar predictive performance with fewer parameters.
+Appendix B.  Diﬀusion Model Ablation Experiments
+This experiment conducts specialized ablation studies on the DM 
+branch within the AtmosOceanNet framework. The experimental results 
+are presented in Table B.6. Here, “DM” refers to the independent com-
+pletion of the SST prediction task by the DM model[14]. “UNet back-
+bone” denotes the backbone model of AtmosOceanNet, which is a de-
+terministic model. “UNet backbone+DM” indicates the resulting pre-
+diction model after incorporating a DM branch into the backbone.
+Fig. B.14. Reliability diagram of the models. (a) Calibration curves for diﬀerent models. The closer the points are to the diagonal, the higher its reliability. (b) 
+Calibration error curves for diﬀerent models. The smaller the vertical coordinate of a model, the more accurate its predictions.
+Table B.6 
+The results of diﬀusion model branch ablation experiments.
+ Area  Prediction(day) 1st 2nd 3rd 4th 5th 6th 7th  Average
+APS
+ DM
+MAE
+ 0.2987  0.3542  0.3987  0.4323  0.4618  0.4904  0.5148  0.4216
+ UNet backbone  0.1386  0.2272  0.2891  0.3308  0.3627  0.3891  0.4134  0.3073
+ UNet backbone+DM  0.1325  0.2194  0.2816  0.3219  0.3536  0.3805  0.4045  0.2991
+ DM
+RMSE
+ 0.4529  0.5138  0.5673  0.6105  0.6494  0.6865  0.7190  0.5999
+ UNet backbone  0.2323  0.3515  0.4326  0.4903  0.5347  0.5719  0.6062  0.4599
+ UNet backbone+DM  0.2224  0.3392  0.4199  0.4748  0.5187  0.5560  0.5895  0.4458
+SCS
+ DM
+MAE
+ 0.2764  0.3352  0.3839  0.4207  0.4540  0.4860  0.5155  0.4102
+ UNet backbone  0.1487  0.2428  0.3094  0.3561  0.3931  0.4209  0.4459  0.3310
+ UNet backbone+DM  0.1424  0.2326  0.3000  0.3439  0.3777  0.4078  0.4352  0.3200
+ DM
+RMSE
+ 0.3699  0.4384  0.4955  0.5397  0.5797  0.6176  0.6521  0.5275
+ UNet backbone  0.2341  0.3509  0.4283  0.4844  0.5293  0.5636  0.5949  0.4551
+ UNet backbone+DM  0.2187  0.3307  0.4118  0.4658  0.5075  0.5449  0.5782  0.4368
+TWP
+ DM
+MAE
+ 0.1714  0.2314  0.2718  0.2963  0.3152  0.3342  0.3477  0.2811
+ UNet backbone  0.1014  0.1596  0.1968  0.2203  0.2382  0.2512  0.2634  0.2044
+ UNet backbone+DM  0.0944  0.1527  0.1923  0.2158  0.2331  0.2476  0.2614  0.1996
+ DM
+RMSE
+ 0.2205  0.2952  0.3448  0.3751  0.3985  0.4219  0.4385  0.3563
+ UNet backbone  0.1494  0.2189  0.2608  0.2903  0.3128  0.3295  0.3448  0.2724
+ UNet backbone+DM  0.1397  0.2083  0.2545  0.2845  0.3067  0.3254  0.3431  0.2660
+Pattern Recognition 179 (2026) 113566 
+14 

@@ -1,0 +1,88 @@
+seed: 42
+output_dir: outputs/amp_mechanism/cooling_risk_true_c_proxy_oracle_2001
+
+data:
+  sst_path: /home/gmm/zjj/gxy/DATA/SST_cropped_celsius.nc
+  wind_path: /home/gmm/zjj/gxy/DATA/Wind_cropped.nc
+  sla_path: null
+  heat_path: null
+  ocean_mask_path: outputs/stvformer_dynamics/masks/sst_ocean_mask.nc
+  ocean_mask_var: ocean_mask
+  return_future_wind_proxy_channels:
+    - speed
+    - cumulative_stress
+    - cumulative_stress_u
+    - cumulative_stress_v
+  use_proxy_input_stats: true
+
+  use_sst_anomaly: true
+  climatology_path: outputs/backbone_diagnosis/climatology/sst_daily_climatology.nc
+  climatology_var: sst_climatology
+  climatology_smooth_window: 31
+
+  variables:
+    sst: sst
+    u10: u10
+    v10: v10
+    sla: sla
+    ssr: ssr
+    str: str
+    slhf: slhf
+    sshf: sshf
+
+  input_len: 30
+  pred_len: 7
+  train_start: "2001-01-31"
+  train_end: "2018-12-31"
+  val_start: "2019-01-01"
+  val_end: "2021-12-31"
+  test_start: "2022-01-01"
+  test_end: "2025-12-24"
+  train_stride: 5
+  val_stride: 1
+  test_stride: 1
+  stats_max_samples: 512
+  stats_cache: true
+  preload: true
+  num_workers: 2
+
+model:
+  input_channels: [sst, u10, v10]
+  use_heat_budget: false
+  cooling_risk:
+    future_proxy_mode: true
+    out_channels: 2
+    base_dim: 24
+    head_hidden_dim: 48
+    temporal_modes: [mean_last, convgru, convgru]
+    dropout: 0.12
+    use_coord_channels: true
+    use_time_context: true
+    future_proxy_hidden_dim: 16
+
+training:
+  batch_size: 4
+  epochs: 20
+  resume: null
+  early_stopping_patience: 5
+  lr: 0.0002
+  weight_decay: 0.01
+  grad_clip: 1.0
+  amp: true
+  risk_threshold: 0.5
+  risk_eval_thresholds: [0.3, 0.5, 0.7]
+  risk_loss:
+    cooling_pos_weight: 4.0
+    warming_pos_weight: 2.0
+    warming_as_cooling_fp_weight: 5.0
+    cooling_as_warming_fp_weight: 1.0
+    warming_loss_weight: 0.6
+    lead_weights:
+      1: 1.0
+      2: 1.05
+      3: 1.1
+      4: 1.25
+      5: 1.35
+      6: 1.4
+      7: 1.45
+  save_every: 5

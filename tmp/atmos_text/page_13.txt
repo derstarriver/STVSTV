@@ -1,0 +1,119 @@
+Q. Wang et al.
+processes in this area, whereas CSAF signiﬁcantly improves the pre-
+diction accuracy here by eﬀectively capturing the dynamic correlations 
+between SST and AT at frontal positions.
+In the East Asian monsoon region (yellow zone, Fig. 12), the pre-
+diction errors after CSAF processing show a systematic decline. In this 
+region, during winter, cold air advection driven by the Siberian High 
+interacts with the warm sea surface, leading to a sharp increase in sen-
+sible heat ﬂux at the air-sea interface. During summer, the southeasterly 
+monsoon blowing from the warm sea surface will change in synergy with 
+the SST ﬁeld, in this monsoon region. By integrating the spatiotempo-
+ral dynamic characteristics of the SST and WS ﬁelds, CSAF gains the
+ability to characterize the air-sea coupling mechanism regulated by such 
+monsoon circulation. Thus, the prediction errors in this region decrease 
+signiﬁcantly.
+Therefore, CSAF not only reduces errors in critical regions but also 
+produces error distributions consistent with multi-modal correlation 
+analyses, conﬁrming its ability to leverage physically plausible cross-
+modal relationships. 
+5.3.3.  Extension experiments with additional modalities.
+AT directly aﬀects the sea-air temperature diﬀerence and sensible 
+heat ﬂux, while WS drives evaporation (latent heat ﬂux) and momentum 
+transfer. These processes exert strong direct control over the changes in 
+SST. Therefore, in the initial model design, we prioritized these widely 
+validated variables.
+Table 4 presents the extended experimental results of atmospheric 
+variables, where RH denotes surface relative humidity and TP denotes 
+total precipitation. Fusing RH and TP exerts an improvement on SST pre-
+diction. However, the enhancement in prediction accuracy achieved by 
+the RH+TP combination is evidently less than that of the AT+WS com-
+bination. Compared with the AT+WS, the AT+WS+RH+TP ensemble 
+yields further accuracy improvements, yet the scope for enhancement 
+remains limited (+0.5%). On the other hand, the AT+WS+RH+TP 
+combination consumes more computational resources and imposes 
+stricter requirements on the completeness of historical atmospheric 
+data. Thus, when computational resources are constrained, the variable 
+combination of AT+WS may be prioritized. 
+5.4.  Model computational cost statistics
+This experiment evaluates the computational cost of AtmosOcean-
+Net. The CSAF module in AtmosOceanNet is replaced with the conven-
+tional Cross Attention module to serve as the baseline model for com-
+parison. All models share the same UNet backbone and input-output size 
+for fairness and run on a GPU of NVIDIA RTX 3090 (24 GB). The CSAF 
+module of AtmosOceanNet is inserted at every scale level of the UNet 
+to enhance multimodal feature fusion. Cross attention has theoretical 
+complexity 𝑂(𝑁 2). Due to large feature maps in shallow UNet layers, it 
+causes out-of-memory errors. Hence, when the size of feature maps ex-
+ceeds 84×84 (the maximum size allowed by GPU memory), it is down-
+sampled (average pooling) to 84×84 for attention computation, then 
+upsampled (bilinear interpolation) back to original size, with a residual 
+connection added to mitigate information loss from downsampling.
+Table 5 shows the results. Our computing speed is 3.7 times faster 
+than baseline, GPU memory is reduced by 90% than the baseline, and 
+predicted accuracy is 7% higher compared to the baseline. This is pri-
+marily due to the linear computational complexity (𝑂(𝑁)) of our CSAF 
+module. Unlike methods that compute pairwise similarities across all 
+points, CSAF only calculates similarities among a small number of local 
+points at corresponding spatial locations. This lightweight design en-
+ables CSAF to be embedded layer-wise into the multi-scale UNet archi-
+tecture. In turn, the UNet’s multi-scale structure mitigates CSAF’s limited 
+global receptive ﬁelds. Consequently, our model surpasses the baseline 
+in both prediction accuracy and computational eﬃciency.  
+6.  Conclusion
+The proposed AtmosOceanNet can leverage multimodal historical 
+data from the climate system to model the complex coupling relation-
+ships among physical elements. The multimodal data used in this study 
+include the SST ﬁeld in the ocean domain and the AT and WS ﬁelds in 
+the atmospheric domain, covering the entire Asia-Paciﬁc region. To en-
+able information exchange across diﬀerent modalities, a CSAF module 
+has been designed to achieve alignment and fusion of multimodal data 
+at the feature level. Unlike ordinary cross attention, our CSAF module 
+uses a similarity operator to match relevant information between dif-
+ferent modalities. A TS Conversion method is proposed, enabling spa-
+tial models to acquire temporal analysis capabilities without any struc-
+tural modiﬁcations, which is of great signiﬁcance for the development 
+of spatiotemporal feature analysis networks. The experiments show that 
+TS Conversion can reduce the diﬃculty  of model training, accelerate 
+convergence, and reduce prediction errors. Compared to state-of-the-
+art methods, our AtmosOceanNet model demonstrates a performance 
+improvement of at least 13% across three diﬀerent sea areas, with an av-
+erage RMSE of less than 0.4°C. This indicates that our prediction method 
+is robust and widely applicable to global sea areas.
+CRediT authorship contribution statement
+Qinxuan Wang: Writing – review & editing, Writing – original draft, 
+Methodology, Investigation, Formal analysis, Data curation, Conceptu-
+alization; Jun Bai: Writing – review & editing, Project administration, 
+Formal analysis, Conceptualization; Kun Ding: Writing – review & edit-
+ing, Formal analysis; Ying Wang: Writing – review & editing, Formal 
+analysis; Yineng Li: Project administration, Formal analysis, Data cura-
+tion; Shiming Xiang: Writing – review & editing, Methodology, Formal 
+analysis; Xiaoqing Chu: Formal analysis, Data curation.
+Data availability
+Data will be made available on request.
+Declaration of competing interest
+The authors declare that they have no known competing ﬁnancial 
+interests or personal relationships that could have appeared to inﬂuence 
+the work reported in this paper. 
+Acknowledgement
+This research was supported by the Strategic Priority Research Pro-
+gram of the Chinese Academy of Sciences, Grant No. XDA0370203.
+Appendix A.  TS Conversion Module Experiment
+This experiment is designed to validate the eﬀectiveness of the TS 
+Conversion module, which is intended to accelerate model training 
+and enhance prediction performance. Fig. A.13 demonstrates the supe-
+rior acceleration and convergence performance achieved using Change 
+Maps. The “Original Map” refers to the approach where the model is 
+trained using the original SST ﬁelds, while “Change Map” denotes the 
+method that utilizes the Change Maps for model training. Both sets of 
+experiments employ the UNet backbone network.
+As the number of model training epochs increases, the loss decreases, 
+and the model’s predictive capability improves. However, there is a no-
+table diﬀerence in the initial stages: at the ﬁrst epoch, the RMSE for 
+the Change Map is already less than 1°C, whereas the Original Map has 
+a RMSE as high as 300°C. By the 60th epoch, the performance of the 
+Original Map begins to approach that of the Change Map, indicating 
+that the Change Map greatly accelerates the convergence speed of the 
+model. Moreover, the RMSE curve for the Original Map exhibits much 
+Pattern Recognition 179 (2026) 113566 
+13 

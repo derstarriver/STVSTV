@@ -1,0 +1,69 @@
+Q. Wang et al.
+Fig. 12. Results after integrating multimodal data using CSAF. (a) Spatial distribution of 7-day average forecast errors for the SST-only scenario. (b) Spatial distri-
+bution of 7-day average forecast errors after incorporating the AT and WS ﬁelds. Circles highlight regions with signiﬁcant changes in predictive performance. The 
+four columns represent four diﬀerent samples to illustrate the model’s generalization capability.
+Table 4 
+Results of more modalities exploration experiments.
+ Area  Prediction(day) 1st 2nd 3rd 4th 5th 6th 7th  Average
+APS
+ SST
+RMSE
+ 0.2323  0.3515  0.4326  0.4903  0.5347  0.5719  0.6062  0.4599
+ SST+RH  0.2222  0.3359  0.4102  0.4557  0.4895  0.5162  0.5414  0.4245
+ SST+TP  0.2174  0.3258  0.3977  0.4431  0.4763  0.5040  0.5300  0.4135
+ SST+RH+TP  0.2172  0.3263  0.3957  0.4391  0.4722  0.4985  0.5223  0.4102
+ SST+AT+WS  0.2157  0.3190  0.3840  0.4234  0.4527  0.4773  0.5001  0.3960
+ SST+AT+WS+RH+TP  0.2154  0.3187  0.3823  0.4212  0.4496  0.4734  0.4959  0.3938
+SCS
+ SST
+RMSE
+ 0.2341  0.3509  0.4283  0.4844  0.5293  0.5636  0.5949  0.4551
+ SST+RH  0.2165  0.3248  0.3960  0.4375  0.4661  0.4894  0.5111  0.4059
+ SST+TP  0.2146  0.3194  0.3902  0.4341  0.4646  0.4915  0.5156  0.4043
+ SST+RH+TP  0.2116  0.3147  0.3823  0.4227  0.4506  0.4714  0.4925  0.3922
+ SST+AT+WS  0.2110  0.3089  0.3708  0.4079  0.4339  0.4562  0.4759  0.3807
+ SST+AT+WS+RH+TP  0.2105  0.3066  0.3676  0.4046  0.4301  0.4520  0.4723  0.3777
+TWP
+ SST
+RMSE
+ 0.1494  0.2189  0.2608  0.2903  0.3128  0.3295  0.3448  0.2724
+ SST+RH  0.1405  0.2074  0.2488  0.2702  0.2851  0.2965  0.3089  0.2511
+ SST+TP  0.1354  0.1979  0.2390  0.2626  0.2790  0.2930  0.3079  0.2450
+ SST+RH+TP  0.1356  0.1989  0.2368  0.2579  0.2730  0.2850  0.2975  0.2407
+ SST+AT+WS  0.1343  0.1927  0.2276  0.2468  0.2605  0.2721  0.2832  0.2310
+ SST+AT+WS+RH+TP  0.1344  0.1931  0.2271  0.2459  0.2583  0.2699  0.2808  0.2299
+Table 5 
+Computational cost statistics results. Cross Attention Module and CSAF Module stand for individual fusion sub-
+modules. Cross Attention and Ours denote the complete predictive models. Floats and Params respectively rep-
+resent Floating point appearances per second and parameter count. GPU𝑡 and GPU𝑖 respectively denote the GPU 
+memory for training and inferring a single sample. Time𝑡 and Time𝑖 respectively represent the time cost of train-
+ing and inferring a single sample. MAE represents the average error of the 7-day prediction in APS area.
+ Methods  C×H×W  Flops  Params  GPU𝑡  GPU𝑖  Time𝑡  Time𝑖  MAE
+ Cross Attention Module  84×84×84  38.0G  0.4M  4.9G  1.8G  58.66ms  19.38ms  -
+ CSAF Module  84×84×84  4.5G  0.4M  0.3G  0.4G  6.47ms  1.70ms  -
+ Cross Attention  7×320×320  90.1G  28.3M  18.2G  5.1G  301.22ms  96.23ms  0.2842
+ Ours  7×320×320  48.4G  28.3M  1.5G  0.6G  52.23ms  20.32ms  0.2622
+the network only gets input of SST data, the prediction performance 
+is the poorest, as the network cannot obtain climate system infor-
+mation beyond the historical SST data. When the network simulta-
+neously gets input of dual-modal information from the SST and AT 
+ﬁelds, the average RMSE prediction performance improves by 10.82%, 
+12.17%, and 10.86% in the APS, SCS, and TWP areas, respectively. 
+When the network simultaneously gets input of SST, AT, and WS 
+data, the prediction performance further improves. Compared to the 
+single-modal SST, the average RMSE prediction performance improves 
+by 13.89%, 16.34%, and 15.19% in the APS, SCS, and TWP areas,
+respectively.
+To validate whether the CSAF module learns physically meaning-
+ful inter-modal relationships, we assess its physical interpretability. 
+Fig. 12 shows CSAF signiﬁcantly reduces prediction errors across key
+regions.
+In the Northwestern Paciﬁc region (red zone, Fig. 12), the prediction 
+errors of the multimodal scheme are signiﬁcantly reduced. The spatial 
+region of high-error distribution is highly consistent with the SST-AT 
+temperature boundary correlation pattern revealed in Fig. 11(a). As a 
+sensitive zone for air-sea interactions, this region exhibits signiﬁcant SST 
+gradients accompanied by intense heat ﬂux exchanges. A single modal-
+ity struggles to accurately characterize the complex air-sea coupling
+Pattern Recognition 179 (2026) 113566 
+12 

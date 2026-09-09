@@ -1,0 +1,108 @@
+Q. Wang et al.
+by step in time during computation, leading to lower computational ef-
+ﬁciency when handling long sequences [10]. To address these issues, 
+a Temporal-Spatial (TS) Conversion method is creatively proposed to 
+allow ordinary spatial analysis models to directly possess a certain de-
+gree of temporal analysis capabilities without any structural modiﬁca-
+tions. A spatiotemporal sequence can be transformed into a sequence 
+of change maps through oﬀset subtraction. In the change maps, the dy-
+namic change information in the temporal dimension is converted into 
+energy distribution status in the spatial dimension.
+Most current prediction eﬀorts are limited to utilizing data from a 
+single modality, due to inconsistencies in the distribution patterns of 
+data between the atmosphere and the ocean. Therefore, a separate fea-
+ture encoder is conﬁgured for each modality to learn the independent 
+evolution processes of each climate element. The encoder is derived 
+from the encoder part of UNet [11], composed of multiple levels of 
+convolutional layers. As the level of convolutional layers increases, the 
+model’s ability to model nonlinear relationships becomes stronger. A 
+Cross Similarity Attention Fusion (CSAF) module is proposed to align 
+and fuse the abstract features of diﬀerent modalities. CSAF is embed-
+ded at each level of the encoder to achieve progressive spatiotemporal 
+evolution modeling across climate elements. Unlike traditional cross at-
+tention operations [12], our CSAF module uses a similarity operator to 
+compute the attention score. This enables the CSAF module to automat-
+ically search for eﬀective information from diﬀerent climate elements 
+without the need for predeﬁned handcrafted physical priors.
+The climate system is a chaotic system with a high degree of un-
+certainty [13]. Therefore, a Diﬀusion Model (DM) [14] branch is intro-
+duced in our prediction network to model this uncertainty from a prob-
+abilistic distribution perspective. The latent space of the DM branch re-
+tains the main features while removing redundant information. Hence, 
+the output of the DM branch is aligned and fused with the features en-
+coded by the backbone network in the latent space. The fusion method 
+is also CSAF.
+There are many previously undiscovered physical patterns and laws 
+in the atmosphere and ocean systems. Multimodal data analysis can 
+model these laws in the latent space of the model. After aligning and 
+fusing the encoded features from diﬀerent modalities, these multimodal 
+features are then sent to the decoder of UNet for predicting the climate 
+element ﬁelds for the coming days. Finally, the proposed model in this 
+paper is capable of simultaneously integrating multimodal data from 
+both atmospheric and oceanic domains, achieving more accurate spa-
+tiotemporal evolution prediction. This model is named AtmosOceanNet.
+To verify the spatiotemporal sequence prediction capability of At-
+mosOceanNet for the climate system, this paper conducts experimental 
+validation in the scenario of Sea Surface Temperature (SST) prediction. 
+The multimodal data used as input include the SST ﬁeld of the oceanic 
+domain, and the Atmospheric Temperature (AT) and Wind Speed (WS) 
+ﬁelds of the atmospheric domain. The experimental sea area is the entire 
+Asia Paciﬁc Sea (APS).
+In summary, the main contributions of this paper are highlighted as 
+follows:
+• An AtmosOceanNet model is proposed to carry out multimodal spa-
+tiotemporal sequence prediction for Atmosphere and Ocean. The 
+model mainly consists of a multi-level Encoder-Decoder structure of 
+UNet. Each modality is processed through a separate encoder branch 
+to obtain multi-level features. Features at each level are aligned and 
+fused using CSAF to enable cross-modal information interaction.
+• A TS Conversion module is proposed to transform the time dynamic 
+changes into the energy distribution state in the spatial dimension. 
+This enables spatial analysis models to address the challenges of tem-
+poral feature analysis, thereby alleviating the learning burden, and 
+enhancing prediction performance.
+• A CSAF method is introduced to facilitate the alignment and fusion of 
+multimodal data. The innovation lies in the proposal of a similarity-
+Fig. 1. The locations of SCS, TWP and APS sea areas.
+based Cross Attention algorithm, which can automatically retrieve 
+valuable information across diﬀerent modalities.
+• A DM branch is introduced to model uncertainty information of spa-
+tiotemporal sequences from the perspective of probability distribu-
+tion. The CSAF method is utilized to align and fuse the DM branch 
+with the backbone encoder in the latent space. To the best of our 
+knowledge, this is the ﬁrst attempt to incorporate diﬀusion mecha-
+nisms into the analysis task of the SST ﬁeld.
+2.  Data and study region
+2.1.  Dataset
+The multimodal dataset of SST, AT, and WS ﬁelds originates from 
+the global daily gridded data provided by the CMEMS [15]. The dataset 
+spans a time range from January 1, 1993, to December 31, 2019, total-
+ing 9861 days. SST ﬁelds are observed daily, while AT and WS ﬁelds 
+are observed hourly. The time resolution of the AT and WS ﬁelds is 
+aligned with that of the SST ﬁeld through daily averaging. All three 
+ﬁelds have a spatial resolution of 0.25° in latitude and 0.25° in longi-
+tude. The altitudes of the AT and WS ﬁelds are 2 m and 10 m above 
+sea level, respectively. SST and AT ﬁelds are scalars, whereas the WS 
+ﬁelds are vectors, encompassing the wind strength components in the 
+north-south and east-west directions.
+In our experiments, the data from January 1, 1993, to July 1, 2014, is 
+designated as the training set and the data from July 2, 2014, to Decem-
+ber 31, 2019, is designated as the test set, maintaining an 80%:20% split 
+between training and testing data. A continuous sequence of 𝑇𝑜𝑏𝑠 + 𝑇𝑝𝑟𝑒𝑑
+days of SST ﬁelds is considered as a single sample. The ﬁrst 𝑇𝑜𝑏𝑠 days of 
+SST ﬁelds serve as input, while the subsequent 𝑇𝑝𝑟𝑒𝑑 days of SST ﬁelds 
+are used as label information. To ensure independence between sam-
+ples, the minimum time interval between samples is 3 days. The values 
+of 𝑇𝑜𝑏𝑠 and 𝑇𝑝𝑟𝑒𝑑 can be adjusted as needed. 𝑇𝑜𝑏𝑠 = 7 and 𝑇𝑝𝑟𝑒𝑑 = 7 are 
+defaulted.
+2.2.  Research sea areas
+Three speciﬁc regions are selected to analyze and validate the real-
+world performance of our method in the SST prediction task. The loca-
+tions of APS, South China Sea (SCS), and Tropical Western Paciﬁc (TWP) 
+areas are shown in Fig. 1.
+The APS sea area is one of the primary locations where El Nino and 
+La Nina phenomena occur, which signiﬁcantly inﬂuence global climatic 
+patterns [16]. As a result, studying the SST ﬁelds in this region not only 
+enhances the accuracy of predictions for extreme natural events but also 
+Pattern Recognition 179 (2026) 113566 
+2 

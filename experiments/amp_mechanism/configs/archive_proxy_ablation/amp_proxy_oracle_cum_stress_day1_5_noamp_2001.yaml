@@ -1,0 +1,85 @@
+seed: 42
+output_dir: outputs/amp_mechanism/amp_proxy_oracle_cum_stress_day1_5_noamp_2001
+
+data:
+  sst_path: /home/gmm/zjj/gxy/DATA/SST_cropped_celsius.nc
+  wind_path: /home/gmm/zjj/gxy/DATA/Wind_cropped.nc
+  sla_path: null
+  heat_path: null
+  ocean_mask_path: outputs/stvformer_dynamics/masks/sst_ocean_mask.nc
+  ocean_mask_var: ocean_mask
+  return_future_wind_proxy_channels: [cumulative_stress]
+
+  use_sst_anomaly: true
+  climatology_path: outputs/backbone_diagnosis/climatology/sst_daily_climatology.nc
+  climatology_var: sst_climatology
+  climatology_smooth_window: 31
+
+  variables:
+    sst: sst
+    u10: u10
+    v10: v10
+    sla: sla
+    ssr: ssr
+    str: str
+    slhf: slhf
+    sshf: sshf
+
+  input_len: 30
+  pred_len: 7
+  train_start: "2001-01-31"
+  train_end: "2018-12-31"
+  val_start: "2019-01-01"
+  val_end: "2021-12-31"
+  test_start: "2022-01-01"
+  test_end: "2025-12-24"
+  train_stride: 5
+  val_stride: 1
+  test_stride: 1
+  stats_max_samples: 512
+  stats_cache: true
+  preload: true
+  num_workers: 2
+
+model:
+  backbone_type: amp_lead_head_sst
+  prediction_mode: residual
+  input_channels: [sst]
+  use_dynamics: false
+  use_heat_budget: false
+  amp_lead_head:
+    stage_lengths: [2, 2, 3]
+    base_dim: 28
+    temporal_modes: [mean_last, convgru, convgru]
+    dropout: 0.1
+    use_coord_channels: true
+    use_time_context: true
+    use_state_context: true
+    max_amp_scale: 0.0
+    gate_init_bias: -2.0
+    head_hidden_dim: 48
+    future_wind_oracle:
+      enabled: true
+      in_channels: 1
+      hidden_dim: 16
+      keep_leads: [1, 2, 3, 4, 5]
+
+training:
+  batch_size: 4
+  accumulation_steps: 1
+  epochs: 30
+  resume: null
+  early_stopping_patience: 7
+  lr: 0.0002
+  weight_decay: 0.01
+  grad_clip: 1.0
+  amp: true
+  loss_mae_weight: 0.2
+  tendency_loss_weight: 0.3
+  tendency_loss_threshold: 0.5
+  amplitude_loss_weight: 0.0
+  amplitude_loss_threshold: 0.5
+  weak_amplitude_suppression_weight: 0.0
+  weak_amplitude_threshold: 0.2
+  gradient_loss_weight: 0.0
+  save_every: 5

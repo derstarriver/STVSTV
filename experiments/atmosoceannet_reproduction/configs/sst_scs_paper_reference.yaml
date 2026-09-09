@@ -1,0 +1,44 @@
+seed: 42
+
+protocol:
+  name: atmosoceannet_scs_paper_reference
+  status: reference_protocol
+  source_sst: NOAA_OISST_v2.1
+  paper_sst: Copernicus_CMEMS
+  comparison_limit: Different SST products prevent a strict numerical reproduction.
+  metric_reporting:
+    primary: pooled_valid_ocean_pixels
+    paper_table: arithmetic_mean_of_lead_day_metrics
+
+data:
+  region: SCS
+  region_dir: /home/gmm/zjj/gxy/DATA/OISST_REGIONS/SCS
+  file_pattern: "oisst_scs_*.nc"
+  sst_var: sst
+  mask_var: ocean_mask
+
+  data_start: "1993-01-01"
+  data_end: "2019-12-31"
+
+  # The public code reads 15 absolute SST frames. Eight source frames form
+  # seven observed change maps, followed by seven prediction targets.
+  history_frames: 8
+  pred_len: 7
+  invalid_fill_value: 0.0
+  cache_size: 2
+
+  expected_height: 80
+  expected_width: 80
+
+  # Date boundary and minimum three-day sample interval reported by the paper.
+  # The paper has no validation split, so this reference protocol intentionally
+  # contains train and test only. Each sample remains entirely within its split.
+  splits:
+    train:
+      start: "1993-01-01"
+      end: "2014-07-01"
+      stride: 3
+    test:
+      start: "2014-07-02"
+      end: "2019-12-31"
+      stride: 3

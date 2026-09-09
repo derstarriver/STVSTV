@@ -1,0 +1,142 @@
+Q. Wang et al.
+The key eﬀective information in spatiotemporal sequential predic-
+tion tasks lies in the change information at the spatial positions between 
+diﬀerent times. Our TS Conversion module removes this time-invariant 
+redundant information through a misaligned subtraction of sequences, 
+signiﬁcantly increasing the proportion of eﬀective information in the 
+change map. This allows the model to achieve spatiotemporal ﬁeld pre-
+diction with fewer parameters or faster training speeds.
+4.2.  UNet backbone
+In our UNet backbone, a total of ﬁve levels of features are included. 
+Each level of features is computed from 4 groups of convolution lay-
+ers, a batch normalization layer, and a ReLU activation layer. In the 
+encoder, the ﬁve levels of features are sequentially reduced in spatial 
+dimensions through max pooling layers and expanded in channel di-
+mensions through convolution layers. In the decoder, this process is re-
+versed.
+The spatiotemporal data input to the UNet backbone is a 3D cube. 
+For clarity, we take SST data as an example. The sequence of SST ﬁelds 
+contains rich time series information, and each SST ﬁeld at a given time 
+has a channel dimension of 1. Therefore, this paper chooses to concate-
+nate SST ﬁelds from diﬀerent time steps along the channel dimension to 
+form a 3D cube of 𝑇 × 𝐻 × 𝑊 , where 𝑇 represents the time dimension, 
+𝑊  represents the width dimension, and 𝐻 represents the height dimen-
+sion. Traditional UNet architectures often use 3D convolutions to cap-
+ture spatiotemporal information at diﬀerent levels. However, 3D convo-
+lutions will signiﬁcantly increase the computational cost and the num-
+ber of parameters. Since our change map already provides the model 
+with temporal analysis capabilities, this paper uses only 2D convolution 
+in UNet in the 𝐻 and 𝑊  dimensions to complete the feature extrac-
+tion and reconstruction tasks, while the 𝑇 dimension is reserved as the 
+channel dimension.
+4.3.  Atmospheric encoder
+In the dataset, the spatial resolution of the AT and WS ﬁelds is the 
+same as that of the SST ﬁelds. However, due to the more intense spa-
+tiotemporal variations of atmospheric elements compared to oceanic el-
+ements, the temporal resolution of the AT and WS ﬁelds is 1 h, which is 
+much higher than the 1 day resolution of the SST ﬁelds. To align the AT, 
+WS, and SST ﬁelds in the temporal dimension, the daily average values 
+of the AT and WS ﬁelds are used as input data for the model.
+The WS ﬁeld is a vector ﬁeld, containing the east-west wind speed 
+(𝑊 𝑆𝑢) and the north-south wind speed (𝑊 𝑆𝑣), while the AT and SST 
+ﬁelds are scalar ﬁelds. Thus, aligning these ﬁelds in a physically mean-
+ingful way is a crucial issue. Therefore, the 𝑊 𝑆𝑢 vector and the 𝑊 𝑆𝑣
+vector are merged by calculating their modulus values to obtain the 
+wind strength (𝑊 𝑆𝑠) ﬁeld, as shown in Fig. 4(a) and Eq. (3). The 𝑊 𝑆𝑠
+ﬁeld is a scalar ﬁeld, which facilitates alignment and analysis with other 
+scalar ﬁelds:
+𝑊 𝑆𝑠 =
+√
+𝑊 𝑆 2
+𝑢 + 𝑊 𝑆 2
+𝑣 , (3)
+To facilitate the alignment with the SST multi-level features in the 
+backbone network, this paper uses a similar encoder to extract multi-
+level features from the AT and 𝑊 𝑆𝑠 ﬁelds. This encoder is called the At-
+mospheric Encoder, which consists of two sets of parallel 5-level CNNs, 
+as shown in Fig. 4(b). Compared with the SST ﬁeld, the AT and 𝑊 𝑆𝑠
+ﬁelds both belong to the basic physical elements of the atmosphere. 
+They have similar dynamic variation characteristics and a more direct 
+coupling relationship. Therefore, features from each level of these two 
+modals can be directly added, reducing the computational cost.
+The atmospheric features obtained from each level of the Atmo-
+spheric Encoder will be aligned and fused with the corresponding level 
+of features from the SST encoder, enabling ﬁne-grained and cross-modal 
+feature interaction.
+4.4.  CSAF module
+After processing AT and WS ﬁelds through the Atmospheric Encoder, 
+multi-level atmospheric features are obtained, which contain rich cross-
+modal information related to the SST ﬁeld.
+The input features 𝑥1 and 𝑥2 can be assumed to originate from two 
+distinct modalities. Traditional multimodal fusion commonly employs 
+cross attention, as illustrated in the following equation.
+𝑥𝑐𝑎 = Cross Attention(𝑞1𝑑 , 𝑘1𝑑 , 𝑣1𝑑 ), 𝑞 1𝑑 , 𝑘1𝑑 , 𝑣1𝑑 , 𝑥𝑐𝑎 ∈ ℝ𝑁×𝐶
+= 𝜎1𝑑 (
+𝑞1𝑑 𝑘⊤
+1𝑑
+√
+𝑑𝑘
+)𝑣1𝑑 = 𝜎1𝑑 (𝑊𝑠𝑖𝑚)𝑣1𝑑 , 𝑊 𝑠𝑖𝑚 ∈ ℝ𝑁×𝑁 , (4)
+where 𝑞1𝑑 , 𝑘1𝑑 and 𝑣1𝑑 represent the features obtained by applying a 
+linear layer to 𝑥1, 𝑥2 and 𝑥2, respectively. 𝑁 = 𝐻 × 𝑊  corresponds to 
+the 2D spatial dimensions are ﬂattened into a 1D sequence. 𝐶 denotes 
+the channel dimension. The term 
+√
+𝑑𝑘 is the scaling factor. 𝜎1𝑑 denotes 
+the 1D softmax. 𝑊sim represents the feature weighting matrix, which 
+encodes pairwise similarity relationships between two modalities. The 
+theoretical computational complexity is 𝑂(𝑁 2). However, cross atten-
+tion typically ﬂattens 2D feature maps into 1D sequences to construct the 
+similarity weight matrix 𝑊𝑠𝑖𝑚, inevitably disrupting the spatial structure 
+inherent in multimodal features. Although implicit positional encoding 
+can partially mitigate this information loss, it remains insuﬃcient  for 
+eﬀectively modeling the spatial relationships among features.
+To address this issue, this paper proposes a Cross Similarity Attention 
+Fusion (CSAF) method to achieve cross-modal information alignment 
+and fusion, as shown in Fig. 5. The input of the CSA is heterogeneous 
+features 𝑥1 and 𝑥2 from two diﬀerent modalities. 𝑥1 will go through a 
+convolutional layer and a linear layer to construct the Query (𝑞) vectors 
+of the multi-head self-attention (MSA) mechanism. 𝑥2 will go through 
+a convolutional layer to align with the channel dimension of 𝑥1, and 
+through an adaptive average pooling layer to align with the spatial di-
+mension of 𝑥1. Then, it will pass through a linear layer to construct the 
+Key (𝑘) and Value (𝑣) vectors of MSA. A similarity projection (SP) is 
+designed to generate a 2D similarity score to represent the local similar-
+ity distribution between the 𝑞 and 𝑘 vectors. The similarity score after 
+softmax will be multiplied by the 𝑣 vector to align the eﬀective relevant 
+information between 𝑥1 and 𝑥2 and suppress the irrelevant redundant 
+information.
+The core formulation of the CSA method can be summarized as fol-
+lows. 
+𝑥𝑐𝑠𝑎 = CSA(𝑞2𝑑 , 𝑘2𝑑 , 𝑣2𝑑 ), 𝑞 2𝑑 , 𝑘2𝑑 , 𝑣2𝑑 , 𝑥𝑐𝑠𝑎 ∈ ℝ𝐻×𝑊 ×𝐶
+= 𝜎2𝑑
+( SP(𝑞2𝑑 , 𝑘2𝑑 )) ⊙ 𝑣2𝑑
+= 𝜎2𝑑 (𝑠𝑐𝑜𝑟𝑒𝑠𝑖𝑚) ⊙ 𝑣2𝑑 , 𝑠𝑐𝑜𝑟𝑒 𝑠𝑖𝑚 ∈ ℝ𝐻×𝑊 ,
+𝑠𝑐𝑜𝑟𝑒𝑠𝑖𝑚 = SP(𝑞2𝑑 , 𝑘2𝑑 ) = { 𝑆𝑖,𝑗 | 𝑖 = 1, … , 𝐻; 𝑗 = 1, … , 𝑊 },
+𝑆𝑖,𝑗 = Similarity Operator(𝑊 𝑖𝑛𝑞
+𝑖,𝑗 , 𝑊 𝑖𝑛𝑘
+𝑖,𝑗 ), 𝑊 𝑖𝑛 𝑞
+𝑖,𝑗 , 𝑊 𝑖𝑛 𝑘
+𝑖,𝑗 ∈ ℝℎ×𝑤×𝐶 , (5)
+where the number of MSA head is set to 1 by default for easy understand-
+ing. 𝑥𝑐𝑠𝑎 is the aligned features. 𝑞2𝑑 represents the features from modality 
+𝑥1; 𝑘2𝑑 and 𝑣2𝑑 stand for the features from 𝑥2. 𝐶𝑆𝐴 (𝑞2𝑑 , 𝑘2𝑑 , 𝑣2𝑑 ) repre-
+sents the Cross Similarity Attention. SP(⋅, ⋅) stands for the similarity pro-
+jection, which calculates the local similarity scores between 𝑞2𝑑 and 𝑘2𝑑
+through a similarity operator. 𝑠𝑐𝑜𝑟𝑒𝑠𝑖𝑚 is the similarity score. 𝜎2𝑑 refers 
+to the 2D softmax. ⊙ denotes element-wise (broadcast) multiplication. 
+𝑆𝑖,𝑗 is the value of 𝑠𝑐𝑜𝑟𝑒𝑠𝑖𝑚 at spatial coordinate (𝑖, 𝑗). 𝑊 𝑖𝑛𝑞
+𝑖,𝑗 denotes 
+the local window of 𝑞2𝑑 centered at (𝑖, 𝑗), with window size ℎ = 𝐻∕8, 
+𝑤 = 𝑊 ∕8; 𝑊 𝑖𝑛𝑘
+𝑖,𝑗 is deﬁned analogously for 𝑘2𝑑 . These local windows 
+slide across the feature maps to capture ﬁne-grained inter-modal simi-
+larity relationships.
+Notably, during similarity projection, the obtained similarity score 
+has a size of 𝐻 × 𝑊 , giving CSA a theoretical computational complexity 
+of 𝑂(𝐻 × 𝑊 ) = 𝑂(𝑁). In contrast to cross attention, CSA explicitly mod-
+els local spatial features and has signiﬁcantly reduced complexity. This 
+lightweight CSA can be embedded layer-wise into UNet’s multi-scale ar-
+chitecture, which in turn mitigates CSA’s lack of global context.
+Pattern Recognition 179 (2026) 113566 
+5 

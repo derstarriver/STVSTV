@@ -1,0 +1,83 @@
+seed: 42
+output_dir: outputs/earthformer_baseline/earthformer_stv_ssta_stride3
+
+data:
+  sst_path: /home/gmm/zjj/gxy/DATA/SST_cropped_celsius.nc
+  wind_path: /home/gmm/zjj/gxy/DATA/Wind_cropped.nc
+  sla_path: /home/gmm/zjj/gxy/DATA/SLA_cropped.nc
+  heat_path: null
+  ocean_mask_path: outputs/stvformer_dynamics/masks/sst_ocean_mask.nc
+  ocean_mask_var: ocean_mask
+
+  use_sst_anomaly: true
+  climatology_path: outputs/backbone_diagnosis/climatology/sst_daily_climatology.nc
+  climatology_var: sst_climatology
+  climatology_smooth_window: 31
+
+  variables:
+    sst: sst
+    u10: u10
+    v10: v10
+    sla: sla
+    ssr: ssr
+    str: str
+    slhf: slhf
+    sshf: sshf
+
+  input_len: 30
+  pred_len: 7
+  train_start: "2001-01-31"
+  train_end: "2018-12-31"
+  val_start: "2019-01-01"
+  val_end: "2021-12-31"
+  test_start: "2022-01-01"
+  test_end: "2025-12-24"
+  train_stride: 3
+  val_stride: 1
+  test_stride: 1
+  stats_max_samples: 512
+  stats_cache: true
+  preload: true
+  num_workers: 2
+
+model:
+  backbone_type: earthformer_stv
+  prediction_mode: residual
+  input_channels: [sst]
+  use_dynamics: false
+  use_heat_budget: false
+  earthformer_stv:
+    base_units: 64
+    block_units: [64, 128]
+    enc_depth: [1, 1]
+    dec_depth: [1, 1]
+    num_heads: 4
+    initial_patch_size: 4
+    initial_conv_layers: 2
+    final_conv_layers: 2
+    downsample: 2
+    cuboid_size: [5, 4, 4]
+    dec_cuboid_size: [4, 4, 4]
+    mlp_ratio: 2.0
+    dropout: 0.1
+    groups: 8
+    z_init_method: last
+    cross_last_n_frames: null
+    pos_spatial_size: 32
+    out_channels: 1
+
+training:
+  batch_size: 1
+  accumulation_steps: 4
+  epochs: 30
+  resume: null
+  early_stopping_patience: 5
+  lr: 0.0002
+  weight_decay: 0.01
+  grad_clip: 1.0
+  amp: true
+  loss_mae_weight: 0.2
+  tendency_loss_weight: 0.0
+  tendency_loss_threshold: 0.5
+  gradient_loss_weight: 0.0
+  save_every: 5

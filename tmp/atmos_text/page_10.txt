@@ -1,0 +1,44 @@
+Q. Wang et al.
+Fig. 7. The prediction results of the AtmosOceanNet model for the future 7-days SST ﬁelds in the APS area. (a) the predicted SST ﬁeld. (b) the real SST ﬁeld. (c) the 
+MAE between the predicted and real SST ﬁeld.
+Fig. 8. The prediction results of the AtmosOceanNet model for the future 7-days SST ﬁelds in the SCS area. (a) the predicted SST ﬁeld. (b) the real SST ﬁeld. (c) the 
+MAE between the predicted and real SST ﬁeld.
+leveraging a cross-modal spatial attention mechanism, it eﬀectively en-
+ables explicit modeling of air-sea coupling processes. The results high-
+light the critical importance of integrating atmospheric and oceanic fea-
+tures for improving the SST spatiotemporal prediction.
+More detailed ablation experiments for TS Conversion, DM, and 
+CSAF are provided in Appendix A–C, respectively. 
+5.3.  Multimodal data experiment
+5.3.1.  Visualization of ocean-atmosphere coupling
+The spatiotemporal evolution of a single physical element within 
+the climate system is often closely related to multiple other elements. 
+Fig. 11(a) illustrates the spatiotemporal correlation between the SST and 
+AT ﬁelds as they vary with the seasons. At the same altitude, the spa-
+tiotemporal changes in ocean and atmosphere temperatures are closely 
+related. Temperatures are higher in regions closer to the tropics and 
+lower in regions closer to the temperate zones, resulting in a distinct 
+temperature boundary between the tropical and temperate regions. No-
+tably, the movement trend of the temperature boundary is consistent 
+with the movement trend of the solar insolation line across diﬀerent 
+seasons. However, in summer, due to the lower speciﬁc heat capacity 
+of air compared to seawater, the air absorbs heat more quickly, causing 
+the temperature boundary of AT to be slightly further north than the 
+temperature boundary of SST. In winter, the situation is approximately 
+in the opposite.
+5.3.2.  Ablation study on multimodal data using CSAF.
+This ablation experiment is designed to verify whether the coupling 
+relationships among multimodal elements can be eﬀectively modeled 
+by the CSAF of AtmosOceanNet. We add or remove certain modality 
+information and retrain the network to evaluate the eﬀectiveness of 
+diﬀerent modalities. Fig. 11(b-e) present the results of ablation experi-
+ments. “SST” indicates that the network only gets input of single-modal 
+data from the SST ﬁeld, removing the AT and WS ﬁelds. “SST+AT” 
+represents that the network simultaneously gets input of dual-modal 
+data from the SST and AT ﬁelds, with only the WS ﬁelds deleted. 
+“SST+AT+WS” stands for the network that simultaneously gets input 
+of three-modal data from the SST, AT, and WS ﬁelds.
+The experimental results show that the eﬀectiveness of the three 
+modalities is consistently validated across diﬀerent sea areas. When 
+Pattern Recognition 179 (2026) 113566 
+10 

@@ -1,0 +1,139 @@
+Q. Wang et al.
+Table C.8 
+Test results of CSAF’s robustness. “(AT,WS)+noise_20dB” denotes that the signal-to-noise ratio (SNR) of the AT and WS data 
+is 20 dB; SST-only is an independently trained model relying solely on SST data input.
+ Area  Prediction(day) 1st 2nd 3rd 4th 5th 6th 7th  Average
+APS
+ SST-only
+RMSE
+ 0.2323  0.3515  0.4326  0.4903  0.5347  0.5719  0.6062  0.4599
+ (AT,WS) + noise_0db  0.2274  0.3460  0.4245  0.4761  0.5188  0.5539  0.5859  0.4475
+ (AT,WS) + noise_5db  0.2199  0.3316  0.4048  0.4524  0.4910  0.5233  0.5531  0.4252
+ (AT,WS) + noise_10db  0.2184  0.3276  0.3977  0.4425  0.4785  0.5085  0.5366  0.4157
+ (AT,WS) + noise_15db  0.2167  0.3234  0.3911  0.4335  0.4666  0.4942  0.5203  0.4065
+ (AT,WS) + noise_20db  0.2162  0.3208  0.3865  0.4269  0.4576  0.4833  0.5072  0.3998
+ (AT,WS) normal input  0.2157  0.3190  0.3840  0.4234  0.4527  0.4773  0.5001  0.3960
+SCS
+ SST-only
+RMSE
+ 0.2341  0.3509  0.4283  0.4844  0.5293  0.5636  0.5949  0.4551
+ (AT,WS) + noise_0db  0.2243  0.3422  0.4219  0.4737  0.5171  0.5545  0.5852  0.4455
+ (AT,WS) + noise_5db  0.2152  0.3226  0.3934  0.4393  0.4769  0.5098  0.5378  0.4136
+ (AT,WS) + noise_10db  0.2134  0.3172  0.3841  0.4268  0.4612  0.491  0.5177  0.4017
+ (AT,WS) + noise_15db  0.2121  0.3126  0.3755  0.4141  0.4436  0.4687  0.491  0.3882
+ (AT,WS) + noise_20db  0.2110  0.3097  0.3717  0.4089  0.4364  0.4596  0.4805  0.3825
+ (AT,WS) normal input  0.2110  0.3089  0.3708  0.4079  0.4339  0.4562  0.4759  0.3807
+TWP
+ SST-only
+RMSE
+ 0.1494  0.2189  0.2608  0.2903  0.3128  0.3295  0.3448  0.2724
+ (AT,WS) + noise_0db  0.1529  0.2211  0.263  0.2864  0.3064  0.3225  0.3373  0.2699
+ (AT,WS) + noise_5db  0.1411  0.2075  0.2493  0.2742  0.2951  0.3136  0.3310  0.2588
+ (AT,WS) + noise_10db  0.1386  0.2045  0.2461  0.2705  0.2913  0.3094  0.3259  0.2552
+ (AT,WS) + noise_15db  0.1354  0.1956  0.2325  0.2531  0.2691  0.2835  0.2965  0.2380
+ (AT,WS) + noise_20db  0.1344  0.1930  0.2283  0.2478  0.2622  0.2746  0.2864  0.2324
+ (AT,WS) normal input  0.1343  0.1927  0.2276  0.2468  0.2605  0.2721  0.2832  0.2310
+Appendix D.  Deﬁnition of Diﬀerent Similarity Operators
+D.1.  Cosine similarity operator
+The cosine similarity aims to measure the directional similarity be-
+tween two vectors by calculating the cosine of the angle between them. 
+In the latent space, samples that are semantically similar tend to be close 
+in directions. Cosine similarity is eﬀective at capturing this semantic di-
+rectional consistency and is superior to metrics such as Euclidean dis-
+tance.
+simcosine(𝑄, 𝐾) = ⟨vec(𝑄), vec(𝐾)⟩
+‖ vec(𝑄)‖ 2 ⋅ ‖ vec(𝐾)‖ 2
+=
+∑𝐻
+𝑖=1
+∑𝑊
+𝑗=1
+∑𝐶
+𝑘=1 𝑄𝑖𝑗𝑘 𝐾𝑖𝑗𝑘
+√ ∑𝐻
+𝑖=1
+∑𝑊
+𝑗=1
+∑𝐶
+𝑘=1 𝑄2
+𝑖𝑗𝑘 ⋅
+√ ∑𝐻
+𝑖=1
+∑𝑊
+𝑗=1
+∑𝐶
+𝑘=1 𝐾 2
+𝑖𝑗𝑘
+,
+(D.1)
+where vec(𝑄) denotes the vectorization of the 𝑄 ∈ ℝ𝐻×𝑊 ×𝐶 into a vec-
+tor ∈ ℝ𝐻𝑊 ×𝐶 , ⟨⋅, ⋅⟩ denotes the dot product, ‖ ⋅ ‖ 2 denotes the 𝓁2-norm 
+(Euclidean norm). 
+D.2.  MSE similarity operator
+The similarity between two feature maps is measured by the recip-
+rocal of the Mean Squared Error (MSE), and we employ an exponential 
+function to constrain the numerical range of the similarity score. The 
+deﬁnition of the MSE similarity operator is as follows.
+simMSE(𝑄, 𝐾) = 1
+𝑒𝑥𝑝(distance(𝑄, 𝐾))
+distance(𝑄, 𝐾) = 1
+𝐻 + 𝑊
+𝐻∑
+𝑖=1
+𝑊∑
+𝑗=1
+(𝑞𝑖,𝑗 − 𝑘𝑖,𝑗 )2 (D.2)
+where 𝑄 and 𝐾 represent the feature maps or local window maps from 
+modality 𝑥1 and modality 𝑥2 , respectively. The term “distance” denotes 
+the squared Euclidean distance, and 𝑞𝑖,𝑗,𝑘 and 𝑘𝑖,𝑗 denotes the value of 
+𝑄 and 𝐾 at coordinates (i, j), respectively. The channel dimension will 
+be independently calculated and averaged.
+When the high-dimensional features of 𝑄 and 𝐾 are similar, the Eu-
+clidean distance between 𝑄 and 𝐾 becomes smaller. Therefore, the MSE 
+is used to calculate the squared Euclidean distance between 𝑄 and 𝐾, 
+and apply an inverse proportional function to map this distance to simi-
+larity values, ensuring a positive correlation. When 𝑄 and 𝐾 are highly 
+similar, their MSE approaches zero, which could lead to extremely large 
+similarity values, causing gradient vanishing. To mitigate this problem, 
+an exponential function is used to limit the range of similarity values. 
+Moreover, since our model’s training loss function is MSEloss, this MSE 
+similarity facilitates better gradient backpropagation.
+D.3.  SSIM similarity operator
+SSIM (Structure Similarity Index Measure) is a comprehensive metric 
+in the ﬁeld of image processing that evaluates the similarity between two 
+images by considering luminance, contrast, and structural information. 
+The higher the SSIM value, the more similar the two images are. The 
+deﬁnition of SSIM is as follows:
+𝑆𝑆𝐼𝑀 (𝑎, 𝑏) = 𝑙(𝑎, 𝑏) ⋅ 𝑐(𝑎, 𝑏) ⋅ 𝑠(𝑎, 𝑏),
+𝑙(𝑎, 𝑏) = 2𝜇𝑎𝜇𝑏 + 𝐶1
+𝜇2
+𝑎 + 𝜇2
+𝑏 + 𝐶1
+,
+𝑐(𝑎, 𝑏) = 2𝜎𝑎𝜎𝑏 + 𝐶2
+𝜎2
+𝑎 + 𝜎2
+𝑏 + 𝐶2
+,
+𝑠(𝑎, 𝑏) = 𝜎𝑎𝑏 + 𝐶3
+𝜎𝑎𝜎𝑏 + 𝐶3
+, (D.3)
+where 𝑎 and 𝑏 are the pixel values of two feature maps, 𝜇𝑎 and 𝜇𝑏 rep-
+resent the mean of two feature maps, 𝜎2
+𝑎 and 𝜎2
+𝑏 represent the variances 
+of feature maps, 𝐶1, 𝐶2 and 𝐶3 are constants used to avoid division by 
+zero. Typically, 𝐶1 = (𝐾1𝐿)2, 𝐶2 = (𝐾2𝐿)2 and 𝐶3 = 𝐶2∕2. 𝐿 is the dy-
+namic range of the pixel values, 𝐾1 and 𝐾2 are small constants, usually 
+set to 𝐾1 = 0.01 and 𝐾2 = 0.03. 𝑙(𝑎, 𝑏) represents the Luminance Compari-
+son, 𝑐(𝑎, 𝑏) is the Contrast Comparison and 𝑠(𝑎, 𝑏) stands for the Structure 
+Comparison.
+Appendix E.  Performance over Longer Predicting Time Ranges
+This experiment is conducted to test the long-term prediction capa-
+bilities of the AtmosOceanNet model for future SST ﬁelds. The length 
+of the model’s observation time is uniformly set to 7 days, while the 
+lengths of the prediction time are set to 7, 14, 21, 28, and 35 days, re-
+spectively. The temporal and spatial resolutions of all spatiotemporal 
+sequences remain unchanged.
+Pattern Recognition 179 (2026) 113566 
+16 

@@ -1,0 +1,26 @@
+Q. Wang et al.
+Fig. 2. The overview of the AtmosOceanNet model. The multimodal data SST, AT, 𝑊 𝑆𝑢 and 𝑊 𝑆𝑣 will be jointly input into the AtmosOceanNet model to predict the 
+SST ﬁeld in the next few days. CSAF is a cross similarity attention fusion module, used to align multimodal features. TS Conversion is used to produce change maps. 
+TS Recovery represents the process of restoring change maps back to SST ﬁelds, Atmospheric Encoder stands for the encoder of AT and WS data, which is composed 
+of ﬁve convolutional levels. AutoEncoder represents the Variational Auto-Encoders of the DM branch.
+Fig. 3. The process of TS conversion.
+where 𝑚𝑎𝑝𝑐 represents the change map, 𝑚𝑜𝑑𝑒𝑙 is the trainable predictive 
+model, 𝑡 stands for time with a resolution of 1 day, 𝑁𝑝𝑟𝑒𝑑 represents the 
+number of predicted days, and 𝑁𝑜𝑏𝑠 represents the number of observed 
+days.
+After the model outputs a sequence of change maps, the change maps 
+can be restored back into SST ﬁelds, as shown in the following equation.
+𝑚𝑎𝑝𝑠[𝑡 + 𝑛] = 𝑚𝑎𝑝𝑠[𝑡] +
+𝑛∑
+𝑖=1
+𝑚𝑎𝑝𝑐 [𝑡 + 𝑖], (2)
+where 𝑚𝑎𝑝𝑠 represents the original SST ﬁeld, 𝑚𝑎𝑝𝑠[𝑡 + 𝑛] is the predicted 
+SST ﬁeld of the future 𝑛𝑡ℎ day and 𝑛 ∈ [1, 𝑁𝑝𝑟𝑒𝑑 ].  TS Conversion and 
+restoration are conditional transformation methods. As a matter of fact, 
+the absolute amplitude information of the SST ﬁeld is not explicitly in-
+cluded in the dataset after TS Conversion. So, throughout the entire
+forecasting workﬂow, it is essential to retain the data of the last ob-
+served frame for spatiotemporal ﬁeld reconstruction. Fortunately, this 
+condition is easily satisﬁed in most practical scenarios.
+Pattern Recognition 179 (2026) 113566 
+4 

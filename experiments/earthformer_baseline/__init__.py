@@ -1,0 +1,1 @@
+"""EarthFormer-light baseline experiments."""

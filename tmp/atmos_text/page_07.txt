@@ -1,0 +1,20 @@
+Q. Wang et al.
+Fig. 5. The illustration of the CSAF module. (a) Overview of CSAF. 𝑥1 and 𝑥2 denote features from two diﬀerent modalities. (b) Detailed structure of CSA. Multimodal 
+features are linearly projected into 𝑞, 𝑘, and 𝑣 while preserving their 2D spatial structure. A similarity projection computes a similarity score to enhance cross-modal 
+relevant information. (c) Similarity projection. Fine-grained correlations between heterogeneous features are computed within local windows at corresponding 
+positions on the 𝑞 and 𝑘 feature maps, and global ﬁne-grained correlation is obtained by sliding the window across the entire feature map.
+Fig. 6. The illustration of the diﬀusion model.
+𝑀𝐴𝐸 = 1
+𝑛
+𝑛∑
+𝑖=1
+‖ 𝑦𝑖 − ̂ 𝑦𝑖‖ 1, (9)
+where 𝑦𝑖 represents the ground true of the 𝑖𝑡ℎ sample, ̂ 𝑦𝑖 stands for the 
+predicted value of the 𝑖𝑡ℎ sample, ‖ ⋅ ‖ 1 denotes 𝐿1 norm, ‖ ⋅ ‖ 2 is 𝐿2
+norm, and 𝑛 represents the number of samples.
+5.  Experimental results
+5.1.  Comparative experiments with other advanced methods
+To validate the actual predictive capabilities of the proposed 
+AtmosOceanNet model, we replicate some of the most advanced
+Pattern Recognition 179 (2026) 113566 
+7 

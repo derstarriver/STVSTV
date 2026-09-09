@@ -1,0 +1,82 @@
+Q. Wang et al.
+Fig. 4. (a) The display of vector merging. (b) The display of the atmospheric Encoder.
+Building upon CSA, the similarity operator can be ﬂexibly adapted 
+to speciﬁc application scenarios. By default, we employ the commonly 
+used MSE similarity operator, which can also be replaced with SSIM or 
+Cosine similarity Appendix (D). A detailed discussion is in Appendix C. 
+Finally, to ensure a fair fusion of diﬀerent modalities, two parallel 
+CSA branches are constructed to swap the input roles of 𝑥1 and 𝑥2. Resid-
+ual branches are added in each branch to prevent information loss. The 
+outputs of the two CSA branches are concatenated along the channel 
+dimension and fused using a 2D convolution.
+Through our specially designed similarity score operation, the CSAF 
+module has the ability to automatically search for useful information 
+from diﬀerent modalities and aggregate them together without requir-
+ing human-predeﬁned physical knowledge.
+4.5.  Diﬀusion model
+To address the issue of strong chaos in the climate system, this paper 
+attempts to introduce a DM branch to model the uncertainty from a 
+probabilistic distribution perspective. Since both precipitation and SST 
+ﬁelds are important components within the climate system and both 
+exhibit strong uncertainty, the PreDiﬀ [14] model is used to construct 
+our DM branch, as shown in Fig. 6.
+We ﬁrst train the Variational AutoEncoder (VAE) [33], consisting of 
+the AutoEncoder and AutoDecoder modules. They are responsible for 
+establishing the mapping between the SST ﬁeld and the latent space. 
+Next, the noise predictor of the DM is trained. During training, the orig-
+inal data is transformed into noise samples approximating a Gaussian 
+distribution by gradually adding Gaussian noise. The noise predictor 
+can accurately estimate the noise added to the samples and restore the 
+noise-contaminated samples to clear prediction data. The noise predic-
+tor used here is EarthFormer [34]. The predicted latent space features 
+are fed into the AutoDecoder to generate prediction outputs. Unlike tra-
+ditional DM fusion approaches [35], in our AtmosOceanNet, the latent 
+space features from DM (𝑥𝑙𝑎𝑡) are aligned and fused with the Encoded 
+Hidden features (𝑥ℎ𝑖𝑑 ) from the backbone. 𝑥𝑙𝑎𝑡 and 𝑥ℎ𝑖𝑑 share similar 
+properties, as both preserve the main features of SST ﬁelds while re-
+moving redundant information, making them well-suited for informa-
+tion exchange at this stage.
+The fusion approach of DM branch and backbone network is shown 
+in the following equations.
+𝑥ℎ𝑖𝑑 = Encoderbackbone(𝑥), 𝑥 ℎ𝑖𝑑 ∈ ℝ𝐶ℎ𝑖𝑑 ×𝐻ℎ𝑖𝑑 ×𝑊ℎ𝑖𝑑 ,
+𝑥𝑜𝑏𝑠
+𝑙𝑎𝑡 = AutoEncodervae(𝑥), 𝑥 𝑜𝑏𝑠
+𝑙𝑎𝑡 ∈ ℝ𝑇𝑜𝑏𝑠×𝐶𝑙𝑎𝑡×𝐻𝑙𝑎𝑡 ×𝑊𝑙𝑎𝑡 ,
+𝑥𝑙𝑎𝑡 = Noise Predictor(𝑥𝑜𝑏𝑠
+𝑙𝑎𝑡 ), 𝑥 𝑙𝑎𝑡 ∈ ℝ𝑇𝑝𝑟𝑒𝑑 ×𝐶𝑙𝑎𝑡×𝐻𝑙𝑎𝑡 ×𝑊𝑙𝑎𝑡 ,
+𝑥𝑙𝑎𝑡 = Flatten(𝑥𝑙𝑎𝑡), 𝑥𝑙𝑎𝑡 ∈ ℝ(𝑇𝑝𝑟𝑒𝑑 ⋅𝐶𝑙𝑎𝑡)×𝐻𝑙𝑎𝑡×𝑊𝑙𝑎𝑡 ,
+𝑥𝑓 𝑢𝑠𝑒𝑑 = CSAF(𝑥ℎ𝑖𝑑 , 𝑥𝑙𝑎𝑡), 𝑥𝑓 𝑢𝑠𝑒𝑑 ∈ ℝ𝐶ℎ𝑖𝑑 ×𝐻ℎ𝑖𝑑 ×𝑊ℎ𝑖𝑑 , (6)
+where x represents the observed data, 𝑥 ∈ ℝ𝑇𝑜𝑏𝑠×𝐻×𝑊 . 𝑥ℎ𝑖𝑑 denotes the 
+hidden space features encoded by the backbone network, 𝑥𝑜𝑏𝑠
+𝑙𝑎𝑡  represents 
+the latent space features of the observed data after VAE encoding, and 
+𝑥𝑙𝑎𝑡 refers to the latent space representation of the DM predicted results. 
+The temporal and channel dimensions of 𝑥𝑙𝑎𝑡 are separated, whereas in 
+the backbone network, they are coupled. So, the temporal and channel 
+dimensions are ﬂattened to merge. 𝑥𝑙𝑎𝑡 also explicitly preserves the 2D 
+spatial structure, but its resolution slightly diﬀers from that of 𝑥ℎ𝑖𝑑 . In 
+CSAF, the channel dimension of 𝑥𝑙𝑎𝑡 is aligned with that of 𝑥ℎ𝑖𝑑 via a 
+convolutional layer, the spatial dimension is aligned with 𝑥ℎ𝑖𝑑 through 
+adaptive average pooling, and then the semantic features are aligned 
+with 𝑥ℎ𝑖𝑑 via CSA method. 
+4.6.  Loss function and evaluation indicators
+The Mean Squared Error (MSE) loss function is shown in Eq. (7).
+𝑙𝑜𝑠𝑠𝑚𝑠𝑒 = 1
+𝑛
+∑𝑛
+𝑖=1 ‖ 𝑦𝑖 − ̂ 𝑦𝑖‖ 2
+2, (7)
+where 𝑙𝑜𝑠𝑠𝑚𝑠𝑒 represents the loss value, ̂ 𝑦𝑖 is the predicted value of the 
+𝑖𝑡ℎ sample, 𝑦𝑖 stands for the ground true of the 𝑖𝑡ℎ sample, ‖ ⋅ ‖ 2 denotes 
+𝐿2 norm, and 𝑛 is the number of samples. The optimizer is Adaptive 
+Moment Estimation (Adam).
+Root Mean Square Error (RMSE) and Mean Absolute Error (MAE) are 
+presented in Eq. (8)–(9)). The default unit for SST ﬁelds in this article 
+is Celsius (C°): 
+𝑅𝑀𝑆𝐸 = 1
+𝑛
+𝑛∑
+𝑖=1
+‖ 𝑦𝑖 − ̂ 𝑦𝑖‖ 2, (8)
+Pattern Recognition 179 (2026) 113566 
+6 

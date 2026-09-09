@@ -1,0 +1,77 @@
+Contents lists available at ScienceDirect
+Pattern Recognition
+journal homepage: www.elsevier.com/locate/pr
+AtmosOceanNet: SST forecast method driven by atmospheric-oceanic 
+multimodal data 
+Qinxuan Wang
+ a,b, Jun Bai
+ c,∗, Kun Ding
+ a, Ying Wang
+ a, Yineng Li
+ d, 
+Shiming Xiang
+ a,b, Xiaoqing Chu
+ e
+a State Key Laboratory of Multimodal Artiﬁcial Intelligence Systems, Institute of Automation, Chinese Academy of Sciences, Beijing, 100190, China
+b School of Artiﬁcial Intelligence, University of Chinese Academy of Sciences, Beijing, 100049, China
+c Aerospace Center, Institute of Automation, Chinese Academy of Sciences, Beijing, 100190, China
+d State Key Laboratory of Tropical Oceanography, Key Laboratory of Science and Technology on Operational Oceanography, South China Sea Institute of Oceanology, 
+Chinese Academy of Sciences, Guangzhou, 511458, China
+e State Key Laboratory of Tropical Oceanography, South China Sea Institute of Oceanology, Chinese Academy of Sciences, Guangzhou, 510301, China
+a r t i c l e  i n f o
+Keywords:
+Spatiotemporal prediction
+Multimodality
+Atmosphere and ocean
+Sea surface temperature
+Cross similarity attention
+ a b s t r a c t
+The spatiotemporal evolution of a single physical element in oceanic data analysis is often closely related to multi-
+ple other climatic elements. However, the coupling relationships between physical elements are highly nonlinear, 
+making it diﬃcult  to accurately predict future changes through a limited set of physical equations. Established on 
+multimodal data analysis, this paper proposes a data-driven spatiotemporal prediction model (AtmosOceanNet) 
+to help simulate the nonlinear coupling relationships among various elements in ocean and atmosphere systems. 
+The model has integrated an orchestrated set of advanced features in artiﬁcial intelligence: UNet, temporal-spatial 
+(TS) conversion, multimodality, attention mechanism, and diﬀusion module. The encoder-decoder structure of 
+UNet serves as the backbone. The TS Conversion is the input-output module of the model, which creatively en-
+dows spatial analysis models with the capability to analyze temporal characteristics. A similarity attention mech-
+anism is proposed, enabling the model to automatically retrieve spatiotemporal evolution from multimodal data. 
+A Diﬀusion Model (DM) branch is introduced to model uncertainties from a probabilistic distribution perspective, 
+which are often exhibited by natural spatiotemporal sequences. To validate our model’s predictive capabilities 
+for spatiotemporal sequences, experiments of Sea Surface Temperature (SST) prediction are conducted. The area 
+covers the entire Asia Paciﬁc Sea (APS). Results indicate that multiple modalities can greatly enhance the perfor-
+mance. Compared to state-of-the-art spatiotemporal prediction methods, our model demonstrated an up to 13% 
+improvement for the next 7 days. Code will be available at https://github.com/xuanxuan4AI/AtmosOceanNet
+1.  Introduction
+The atmosphere and the ocean are two key components of the Earth’s 
+climate system, and there are complex interactions between them [1]. 
+Understanding the nonlinear coupling relationships of atmospheric and 
+oceanic elements can enhance the ability of humans to predict cli-
+mate changes [2], thereby enabling early warnings for extreme weather 
+events [3].
+Traditional methods for climate prediction rely on numerical models 
+[4]. Despite scientists have gained a well understanding of many key 
+climate variations, there are still some important physical processes that 
+have not been fully grasped and are diﬃcult  to accurately simulate in 
+existing numerical models. Through the learning of large amounts of 
+∗ Corresponding author.
+ E-mail addresses: wqinxuan4@gmail.com (Q. Wang), jun.bai@ia.ac.cn (J. Bai), kun.ding@ia.ac.cn (K. Ding), ywang@nlpr.ia.ac.cn (Y. Wang), 
+lyneng@scsio.ac.cn (Y. Li), smxiang@nlpr.ia.ac.cn (S. Xiang), chuxq@scsio.ac.cn (X. Chu).
+historical climate data, Deep Learning (DL) models can capture complex 
+nonlinear relationships, achieving higher robustness [5]. Historical data 
+may contain physical knowledge yet to be discovered [6], while the 
+powerful learning capabilities of DL models can enable the modeling of 
+these hidden physical laws in the latent space.
+For spatiotemporal sequence prediction, DL models are inevitably 
+required to capture both spatial features in the spatial dimension and 
+dynamic changes in the temporal dimension simultaneously. Most spa-
+tiotemporal sequence prediction methods tend to use hybrid networks 
+combining CNN [7] and RNN [8], such as ConvLSTM [9]. However, 
+ConvLSTM’s modeling capability for spatial features is limited, espe-
+cially in capturing multi-scale relationships and global dependencies in 
+space. The recursive structure inherent in RNN requires unfolding step 
+https://doi.org/10.1016/j.patcog.2026.113566
+Received 17 September 2025; Received in revised form 27 January 2026; Accepted 21 March 2026
+Pattern Recognition 179 (2026) 113566 
+Available online 25 March 2026 
+0031-3203/© 2026 Elsevier Ltd. All rights are reserved, including those for text and data mining, AI training, and similar technologies. 

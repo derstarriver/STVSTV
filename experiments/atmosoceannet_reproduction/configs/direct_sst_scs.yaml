@@ -1,0 +1,71 @@
+seed: 42
+
+experiment:
+  name: direct_sst_unet_scs
+  output_dir: /home/gmm/zjj/gxy/OUTPUTS/atmosoceannet_reproduction/direct_sst_scs
+
+protocol:
+  name: sst_scs_development
+  purpose: model_selection_and_ablation
+  source_sst: NOAA_OISST_v2.1
+
+data:
+  region: SCS
+  region_dir: /home/gmm/zjj/gxy/DATA/OISST_REGIONS/SCS
+  file_pattern: "oisst_scs_*.nc"
+  sst_var: sst
+  mask_var: ocean_mask
+  data_start: "1993-01-01"
+  data_end: "2019-12-31"
+  history_frames: 8
+  pred_len: 7
+  invalid_fill_value: 0.0
+  cache_size: 2
+  expected_height: 80
+  expected_width: 80
+  splits:
+    train:
+      start: "1993-01-01"
+      end: "2014-12-31"
+      stride: 3
+    val:
+      start: "2015-01-01"
+      end: "2016-12-31"
+      stride: 1
+    test:
+      start: "2017-01-01"
+      end: "2019-12-31"
+      stride: 1
+
+normalization:
+  stats_path: /home/gmm/zjj/gxy/DATA/OISST_REGIONS/reports/sst_scs_development_normalization.json
+
+task:
+  mode: direct
+
+model:
+  name: ocean_unet
+  channels: [16, 32, 64, 128, 256]
+  normalization: batch
+  group_count: 8
+  dropout: 0.0
+  bilinear: true
+
+training:
+  batch_size: 12
+  num_workers: 0
+  sampling: year_grouped
+  epochs: 200
+  learning_rate: 0.001
+  weight_decay: 0.0
+  loss_mae_weight: 0.0
+  amp: true
+  grad_clip: 1.0
+  deterministic: false
+  early_stopping_patience: 10
+  early_stopping_min_delta: 0.0
+  save_every: 10
+  scheduler:
+    factor: 0.5
+    patience: 4
+    min_lr: 0.000001
